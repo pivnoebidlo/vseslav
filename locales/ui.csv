@@ -610,3 +610,17 @@ UI_WORLD_CITY,Город,City
 UI_WORLD_AREA,Область:,Area:
 UI_WORLD_SPAWN,Точка:,Spawn:
 UI_WORLD_DAYS,Дней пути:,Days:
+UI_ED_MARKUP,Наценка, %:,Markup, %:
+UI_ED_BUYBACK,Выкуп, %:,Buyback, %:
+UI_ED_PURSE,Кошелёк (куны):,Purse (kuny):
+UI_ED_BUYS,Берёт типы вещей:,Buys types of goods:
+UI_ED_BUYS_ANY,пусто — берёт всё,empty — buys anything
+UI_ED_GOODS,Товары:,Goods:
+UI_ED_ADD_GOOD,+ товар,+ good
+UI_ED_MERCHANT_MISSING,"Записи купца нет в merchants.json — задайте любой параметр, и она появится.","No merchant record in merchants.json — set any parameter and it appears."
+UI_TYPE_WEAPON,оружие,weapons
+UI_TYPE_ARMOR,доспехи,armor
+UI_TYPE_SHIELD,щиты,shields
+UI_TYPE_GEAR,снаряжение,gear
+UI_TYPE_CONSUMABLE,расходники,consumables
+UI_TYPE_TREASURE,ценности,treasure

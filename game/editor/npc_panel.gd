@@ -1,7 +1,9 @@
 class_name NpcPanel
 extends HBoxContainer
 ## Жители области в редакторе (ADR-0039): имя, клетка, облик, диалог, торговец.
-## Слева — карта области символами: жители — буквы, выбранный — подсвечен; клетка видна сразу.
+## У торговца — параметры купца (ADR-0025): наценка, выкуп, кошелёк, типы скупки
+## и товары; запись merchants.json с тем же id создаётся с галочкой (ADR-0050).
+## Слева — карта области символами: жители — буквы, выбранный — подсвечен.
 
 signal edited(edit: DocEdit)
 signal add_requested
@@ -146,9 +148,19 @@ func _npc_panel(index: int, npc: Dictionary) -> PanelContainer:
 				changed["merchant"] = true
 			else:
 				changed.erase("merchant")
-			edited.emit(NpcOps.set_npc(_doc, _area, index, changed))
+			var edit := NpcOps.set_npc(_doc, _area, index, changed)
+			# Галочка тут же заводит запись купца (ADR-0050): без неё модуль не загрузится.
+			if on:
+				edit.merge(
+					MerchantOps.ensure_merchant(
+						_doc, JsonRead.get_str(changed, "id"), JsonRead.get_str(changed, "name_key")
+					)
+				)
+			edited.emit(edit)
 	)
 	box.add_child(trade)
+	if JsonRead.get_bool(npc, "merchant"):
+		box.add_child(_merchant_box(npc))
 	var caption := Label.new()
 	caption.text = tr("UI_ED_NPC_IF")
 	caption.add_theme_font_size_override("font_size", 12)
@@ -191,6 +203,195 @@ func _picker(
 	)
 	row.add_child(pick)
 	return row
+
+
+# --- Купец --------------------------------------------------------------------------
+
+
+## Параметры купца (ADR-0025): правки записи merchants.json с id жителя.
+func _merchant_box(npc: Dictionary) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var id := JsonRead.get_str(npc, "id")
+	var record := MerchantOps.merchant_of(_doc, id)
+	if record.is_empty():
+		record = MerchantOps.default_record(id, JsonRead.get_str(npc, "name_key"))
+		var hint := Label.new()
+		hint.text = tr("UI_ED_MERCHANT_MISSING")
+		hint.add_theme_font_size_override("font_size", 12)
+		hint.modulate = Color(1, 0.75, 0.4)
+		box.add_child(hint)
+	var write := func(field: String, value: Variant) -> void:
+		var fresh := _fresh_record(id, npc)
+		fresh[field] = value
+		edited.emit(MerchantOps.set_merchant(_doc, fresh))
+	box.add_child(
+		_spin_row(
+			tr("UI_ED_MARKUP"), JsonRead.get_int(record, "markup"), 100, 1000, write, "markup"
+		)
+	)
+	box.add_child(
+		_spin_row(
+			tr("UI_ED_BUYBACK"), JsonRead.get_int(record, "buyback"), 0, 100, write, "buyback"
+		)
+	)
+	box.add_child(
+		_spin_row(tr("UI_ED_PURSE"), JsonRead.get_int(record, "purse"), 0, 999999, write, "purse")
+	)
+	box.add_child(_buys_box(record, write))
+	box.add_child(_goods_box(id, npc, record))
+	return box
+
+
+## Запись для правки: как в модуле; для купца без записи — параметры по умолчанию.
+func _fresh_record(id: String, npc: Dictionary) -> Dictionary:
+	var record := MerchantOps.merchant_of(_doc, id)
+	if record.is_empty():
+		return MerchantOps.default_record(id, JsonRead.get_str(npc, "name_key"))
+	return record
+
+
+## Строка «подпись + число»; поле [param field] записи купца.
+func _spin_row(
+	caption: String, value: int, lo: int, hi: int, write: Callable, field: String
+) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = caption
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var spin := SpinBox.new()
+	spin.min_value = lo
+	spin.max_value = hi
+	spin.value = value
+	spin.editable = _editable
+	spin.value_changed.connect(func(v: float) -> void: write.call(field, int(v)))
+	row.add_child(spin)
+	return row
+
+
+## Какие типы вещей купец берёт у героя (ADR-0025); пусто — берёт всё.
+func _buys_box(record: Dictionary, write: Callable) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	var caption := Label.new()
+	caption.text = tr("UI_ED_BUYS")
+	box.add_child(caption)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	box.add_child(flow)
+	var types: Array = JsonRead.get_array(record, "buys").duplicate(true)
+	for type: String in MerchantOps.BUY_TYPES:
+		var buy := type
+		var check := CheckBox.new()
+		check.text = tr("UI_TYPE_" + buy.to_upper())
+		check.focus_mode = Control.FOCUS_NONE
+		check.button_pressed = types.has(buy)
+		check.disabled = not _editable
+		check.toggled.connect(
+			func(on: bool) -> void:
+				var fresh: Array = types.duplicate(true)
+				if on and not fresh.has(buy):
+					fresh.append(buy)
+				elif not on:
+					fresh.erase(buy)
+				write.call("buys", fresh)
+		)
+		flow.add_child(check)
+	if types.is_empty():
+		var any := Label.new()
+		any.text = tr("UI_ED_BUYS_ANY")
+		any.modulate = Color(1, 1, 1, 0.6)
+		flow.add_child(any)
+	return box
+
+
+## Товары купца: предмет и число; записи нормализуются в {item, count}.
+func _goods_box(id: String, npc: Dictionary, record: Dictionary) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	var caption := Label.new()
+	caption.text = tr("UI_ED_GOODS")
+	box.add_child(caption)
+	var goods: Array = []
+	for raw: Variant in JsonRead.get_array(record, "goods"):
+		goods.append(MerchantOps.stack_of(raw))
+	var commit := func(list: Array) -> void:
+		var fresh := _fresh_record(id, npc)
+		fresh["goods"] = list
+		edited.emit(MerchantOps.set_merchant(_doc, fresh))
+	for i in goods.size():
+		var stack: Dictionary = goods[i]
+		box.add_child(_good_row(i, stack, goods, commit))
+	if _editable:
+		var add := Button.new()
+		add.text = tr("UI_ED_ADD_GOOD")
+		add.focus_mode = Control.FOCUS_NONE
+		add.pressed.connect(
+			func() -> void:
+				var list: Array = goods.duplicate(true)
+				var items := _catalog_items()
+				list.append({"item": items[0] if not items.is_empty() else "", "count": 1})
+				commit.call(list)
+		)
+		box.add_child(add)
+	return box
+
+
+## Строка товара: выбор предмета, число и удаление.
+func _good_row(index: int, stack: Dictionary, goods: Array, commit: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var items := _catalog_items()
+	var pick := OptionButton.new()
+	pick.disabled = not _editable
+	var current := JsonRead.get_str(stack, "item")
+	for v: String in items:
+		pick.add_item(v)
+		if v == current:
+			pick.select(pick.item_count - 1)
+	if current != "" and not items.has(current):
+		pick.add_item(current + " ?")
+		pick.select(pick.item_count - 1)
+	pick.item_selected.connect(
+		func(i: int) -> void:
+			var list: Array = goods.duplicate(true)
+			var s: Dictionary = list[index]
+			s["item"] = items[i]
+			commit.call(list)
+	)
+	row.add_child(pick)
+	var count := SpinBox.new()
+	count.min_value = 1
+	count.max_value = 999
+	count.value = JsonRead.get_int(stack, "count", 1)
+	count.editable = _editable
+	count.value_changed.connect(
+		func(v: float) -> void:
+			var list: Array = goods.duplicate(true)
+			var s: Dictionary = list[index]
+			s["count"] = int(v)
+			commit.call(list)
+	)
+	row.add_child(count)
+	if _editable:
+		var drop := Button.new()
+		drop.text = "✕"
+		drop.focus_mode = Control.FOCUS_NONE
+		drop.pressed.connect(
+			func() -> void:
+				var list: Array = goods.duplicate(true)
+				list.remove_at(index)
+				commit.call(list)
+		)
+		row.add_child(drop)
+	return row
+
+
+## Предметы всех модулей для выбора в товарах.
+func _catalog_items() -> Array[String]:
+	if _catalog == null:
+		return []
+	return _catalog.items
 
 
 func _name_line(key: String, lang: String) -> LineEdit:

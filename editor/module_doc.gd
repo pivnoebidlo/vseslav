@@ -17,6 +17,11 @@ const KIND_MODELS := "models"
 ## Глобальная карта: world/world.json — одна запись с id world (ADR-0051).
 const KIND_WORLD := "world"
 const WORLD_ID := "world"
+## Купцы (ADR-0025): один файл merchants.json в корне модуля, запись вида — «merchants».
+const KIND_MERCHANTS := "merchants"
+const MERCHANTS_ID := "merchants"
+## Виды-файлы в корне модуля (id записи = имя файла), а не в папке <kind>/.
+const ROOT_FILE_KINDS: Array[String] = [KIND_MERCHANTS]
 const KINDS: Array[String] = [
 	KIND_DIALOG,
 	KIND_QUEST,
@@ -26,6 +31,7 @@ const KINDS: Array[String] = [
 	KIND_SURFACES,
 	KIND_MODELS,
 	KIND_WORLD,
+	KIND_MERCHANTS,
 ]
 const LANGS: Array[String] = ["ru", "en"]
 const ID_PATTERN := "^[a-z0-9_.]+$"
@@ -56,6 +62,14 @@ static func open(p_dir: String, errors: Array[String]) -> ModuleDoc:
 		return null
 	doc.manifest = manifest_data
 	for kind in KINDS:
+		if ROOT_FILE_KINDS.has(kind):
+			var root_path := p_dir.path_join(kind + ".json")
+			if not FileAccess.file_exists(root_path):
+				continue
+			var root_data: Variant = _read_json(root_path, errors)
+			if root_data is Dictionary:
+				doc._entries[kind][kind] = root_data
+			continue
 		var sub := p_dir.path_join(kind)
 		if not DirAccess.dir_exists_absolute(sub):
 			continue
@@ -209,7 +223,11 @@ func save(errors: Array[String]) -> void:
 			continue
 		var kind := key.get_slice("/", 0)
 		var id := key.get_slice("/", 1)
-		var path := dir.path_join(kind).path_join(id + ".json")
+		var path := (
+			dir.path_join(kind + ".json")
+			if ROOT_FILE_KINDS.has(kind)
+			else dir.path_join(kind).path_join(id + ".json")
+		)
 		if _entries[kind].has(id):
 			DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 			_write_json(path, _entries[kind][id], errors)

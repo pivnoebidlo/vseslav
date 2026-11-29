@@ -46,7 +46,13 @@ func test_loaded_rules_match_the_plain_rules_folder() -> void:
 
 
 func _enum(path: Array[String]) -> Array[String]:
-	var node: Variant = _schema.schemas["common.schema.json"]["$defs"]
+	var full: Array[String] = ["$defs"]
+	full.append_array(path)
+	return _enum_in("common.schema.json", full)
+
+
+func _enum_in(file: String, path: Array[String]) -> Array[String]:
+	var node: Variant = _schema.schemas[file]
 	for key in path:
 		var d: Dictionary = node
 		node = d[key]
@@ -78,3 +84,10 @@ func test_schema_enums_match_code() -> void:
 	var abilities := Abilities.ALL.duplicate()
 	abilities.append("spell")
 	assert_eq(_enum(["action", "properties", "ability"]), _sorted(abilities))
+	assert_eq(
+		_enum_in(
+			"merchants.schema.json",
+			["properties", "merchants", "items", "properties", "buys", "items"]
+		),
+		_sorted(MerchantOps.BUY_TYPES)
+	)

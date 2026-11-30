@@ -27,6 +27,13 @@ func is_chained(id: String) -> bool:
 	return _chained.get(id, false)
 
 
+## Выделить героя одного (ADR-0060): выбрать и отцепить — идёт сам по себе.
+func solo(id: String) -> void:
+	if ids.has(id):
+		selected = id
+		_chained[id] = false
+
+
 ## Группа из рамки выбора (ADR-0058): ведёт первый по списку партии из тех, кто
 ## в рамке; сцепка у всех попавших, прочие отцеплены. Пустой список — без изменений.
 func set_group(members: Array[String]) -> void:

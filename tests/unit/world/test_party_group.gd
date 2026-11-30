@@ -61,3 +61,14 @@ func test_empty_box_changes_nothing() -> void:
 	g.set_group([] as Array[String])
 	assert_eq(g.selected, "lovchiy")
 	assert_eq(g.followers(), ["ratnik", "volkhv"] as Array[String])
+
+
+func test_solo_selects_and_detaches_the_hero() -> void:
+	var g := _group()
+	g.solo("volkhv")
+	assert_eq(g.selected, "volkhv")
+	assert_false(g.is_chained("volkhv"), "solo: идёт сам по себе (ADR-0060)")
+	assert_true(g.is_chained("ratnik"), "прочие прицеплены")
+	assert_eq(g.followers(), [] as Array[String], "за отцепленным никто не идёт")
+	g.solo("nobody")
+	assert_eq(g.selected, "volkhv", "неизвестный id игнорируется")

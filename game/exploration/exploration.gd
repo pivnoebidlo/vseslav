@@ -201,7 +201,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		_on_hover(motion.position)
+		ExplorationUi.on_hover(self, motion.position)
 	elif button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
 			_marquee.begin(button.position)
@@ -227,21 +227,6 @@ func _input_blocked() -> bool:
 	if _menu.is_open() or _dialog.is_open() or _screens.is_open():
 		return true
 	return _heroes.is_empty() or _events.is_busy()
-
-
-func _on_hover(screen_pos: Vector2) -> void:
-	var id := ExplorationUi.unit_under(self, screen_pos)
-	_set_hovered(id)
-	_map_points.set_hovered(id.trim_prefix("@") if id.begins_with("@") else "")
-	if id.begins_with("@"):
-		_preview(_point_path(id.trim_prefix("@")))
-	elif _npcs.has(id):
-		_preview(_area.approach(_leader_cell(), id, _foe_cells()))
-	elif id != "":
-		_path_preview.clear()
-	else:
-		var ground := ExplorationUi.cell_under(self, screen_pos)
-		_preview(_area.path(_leader_cell(), ground, _foe_cells()))
 
 
 func _on_click(screen_pos: Vector2, twice := false) -> void:
@@ -296,14 +281,18 @@ func _preview(p: PathResult) -> void:
 # --- Выбор и группа -------------------------------------------------------------
 
 
-func _select(id: String) -> void:
-	if id == "" or id == _group.selected or _in_combat():
+## [param alone] — клик по портрету: выделить одного и отцепить (ADR-0060);
+## Tab и клик по фигуре — смена ведущего со строем.
+func _select(id: String, alone := false) -> void:
+	if _in_combat() or not _group.ids.has(id) or (not alone and id == _group.selected):
 		return
 	_leader().view.set_active(false)
-	_group.select(id)
+	if alone:
+		_group.solo(id)
+	else:
+		_group.select(id)
 	_leader().view.set_active(true)
 	_talk_to = ""
-	_trail = [_leader().view.position]
 	_refresh_bar()
 
 

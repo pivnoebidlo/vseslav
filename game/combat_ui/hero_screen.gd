@@ -65,12 +65,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if not visible or key == null or not key.pressed or _heroes.is_empty():
 		return
-	if key.keycode == KEY_TAB:
+	if key.physical_keycode == KEY_TAB:
 		_current = _heroes[(_heroes.find(_current) + 1) % _heroes.size()]
 		_choosing = false
 		_rebuild()
 		get_viewport().set_input_as_handled()
-	elif key.keycode == KEY_ESCAPE or key.keycode == KEY_C:
+	elif key.physical_keycode == KEY_ESCAPE or key.physical_keycode == KEY_C:
 		_on_close()
 		get_viewport().set_input_as_handled()
 

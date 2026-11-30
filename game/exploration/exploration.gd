@@ -152,7 +152,9 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var pressed := key != null and key.pressed and not key.echo
-	if pressed and key.keycode == KEY_ESCAPE and not _in_combat():
+	# Физическая клавиша: раскладка не важна, «C» работает и на русской (ADR-0053).
+	var code := key.physical_keycode if key != null else KEY_NONE
+	if pressed and code == KEY_ESCAPE and not _in_combat():
 		ExplorationUi.escape(self)
 		return
 	if _input_blocked():
@@ -161,12 +163,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button != null and button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_camera.handle_input(event)
 		return
-	if pressed and _save_key(key.keycode):
+	if pressed and _save_key(code):
 		return
 	if _in_combat():
 		return
 	if pressed:
-		ExplorationUi.on_key(self, key.keycode)
+		ExplorationUi.on_key(self, code)
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:

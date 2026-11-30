@@ -58,3 +58,14 @@ func test_selection_keeps_the_same_cards_alive() -> void:
 		after, before, "выбор не пересоздаёт карточки (ADR-0059): отпускание остаётся у карточки"
 	)
 	x.queue_free()
+
+
+func test_portrait_click_solos_the_hero() -> void:
+	var x := await _scene()
+	var ids: Array[String] = x._group.ids
+	# Клик по портрету Ловчего (сигнал панели, ADR-0060): выделить только его.
+	x._party_bar.hero_selected.emit(ids[1])
+	assert_eq(x._group.selected, ids[1])
+	assert_false(x._group.is_chained(ids[1]), "портрет отцепляет героя от группы")
+	assert_true(x._group.is_chained(ids[0]), "прочие остались прицеплены")
+	x.queue_free()

@@ -140,6 +140,22 @@ static func travel(x: Exploration, city_id: String) -> void:
 	)
 
 
+## Путь под курсором (ADR-0030): к жителю, сундуку, выходу или по земле.
+static func on_hover(x: Exploration, screen_pos: Vector2) -> void:
+	var id := unit_under(x, screen_pos)
+	x._set_hovered(id)
+	x._map_points.set_hovered(id.trim_prefix("@") if id.begins_with("@") else "")
+	if id.begins_with("@"):
+		x._preview(x._point_path(id.trim_prefix("@")))
+	elif x._npcs.has(id):
+		x._preview(x._area.approach(x._leader_cell(), id, x._foe_cells()))
+	elif id != "":
+		x._path_preview.clear()
+	else:
+		var ground := cell_under(x, screen_pos)
+		x._preview(x._area.path(x._leader_cell(), ground, x._foe_cells()))
+
+
 ## Фигура или точка под курсором: id юнита, "@<точка>" или пусто.
 static func unit_under(x: Exploration, screen_pos: Vector2) -> String:
 	var from := x._camera.project_ray_origin(screen_pos)
@@ -266,7 +282,7 @@ static func setup(x: Exploration) -> void:
 	x._side.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(x._side)
 	layer.add_child(x._party_bar)
-	x._party_bar.hero_selected.connect(x._select)
+	x._party_bar.hero_selected.connect(func(id: String) -> void: x._select(id, true))
 	x._party_bar.hero_double_clicked.connect(func(id: String) -> void: open_inventory(x, id))
 	x._party_bar.chain_toggled.connect(x._toggle_chain)
 	x._session.setup(layer, x._board, x._world)

@@ -55,6 +55,15 @@ static func escape(x: Exploration) -> void:
 		toggle_menu(x)
 
 
+## Лист героя по двойному клику (фигура или портрет): у выбранного героя,
+## в разговоре и в бою — как клавиша C, не работает.
+static func open_hero(x: Exploration, id: String) -> void:
+	if x._dialog.is_open() or x._screens.is_open() or x._in_combat():
+		return
+	x._path_preview.clear()
+	x._screens.open_hero_for(x._group.ids, id)
+
+
 static func toggle_menu(x: Exploration) -> void:
 	if x._menu.is_open():
 		x._menu.close()
@@ -178,6 +187,7 @@ static func setup(x: Exploration) -> void:
 	column.add_child(x._side)
 	layer.add_child(x._party_bar)
 	x._party_bar.hero_selected.connect(x._select)
+	x._party_bar.hero_double_clicked.connect(func(id: String) -> void: open_hero(x, id))
 	x._party_bar.chain_toggled.connect(x._toggle_chain)
 	x._session.setup(layer, x._board, x._world)
 	x._session.show_ui(false)

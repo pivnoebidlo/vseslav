@@ -5,6 +5,8 @@ extends VBoxContainer
 ## портретом — хиты. В бою кнопки группы нет, а выбор героя ведёт бой.
 
 signal hero_selected(id: String)
+## Двойной клик по портрету — открыть лист героя (ADR-0053).
+signal hero_double_clicked(id: String)
 signal chain_toggled(id: String)
 
 const CARD_WIDTH := 150
@@ -57,6 +59,8 @@ func _card(id: String, display_name: String, lit: bool, hp: Vector2i) -> PanelCo
 			var click := event as InputEventMouseButton
 			if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 				hero_selected.emit(id)
+				if click.double_click:
+					hero_double_clicked.emit(id)
 	)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)

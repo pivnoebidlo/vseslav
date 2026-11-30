@@ -49,10 +49,13 @@ func _init() -> void:
 	visible = false
 
 
-func open(db: RulesDb, party: Party, heroes: Array[String]) -> void:
+## [param current] — герой, у которого открыть лист (двойной клик); пусто — прежний.
+func open(db: RulesDb, party: Party, heroes: Array[String], current: String = "") -> void:
 	_db = db
 	_party = party
 	_heroes = heroes
+	if current != "" and _heroes.has(current):
+		_current = current
 	if not _heroes.has(_current):
 		_current = _heroes[0] if not _heroes.is_empty() else ""
 	_changed = false

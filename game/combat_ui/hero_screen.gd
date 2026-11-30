@@ -15,6 +15,8 @@ var _db: RulesDb
 var _party: Party
 var _heroes: Array[String] = []
 var _current := ""
+## Идёт бой — лист показывает живых бойцов из [member _live], не заготовку партии.
+var _live: CombatState = null
 var _changed := false
 ## Идёт выбор для следующего уровня (вместо листа — панель выбора).
 var _choosing := false
@@ -50,9 +52,14 @@ func _init() -> void:
 
 
 ## [param current] — герой, у которого открыть лист (двойной клик); пусто — прежний.
-func open(db: RulesDb, party: Party, heroes: Array[String], current: String = "") -> void:
+## [param live] — идущий бой: лист строится из живых бойцов (ADR-0054), уровень
+## между боями не повышается.
+func open(
+	db: RulesDb, party: Party, heroes: Array[String], current: String = "", live: CombatState = null
+) -> void:
 	_db = db
 	_party = party
+	_live = live
 	_heroes = heroes
 	if current != "" and _heroes.has(current):
 		_current = current
@@ -96,7 +103,7 @@ func _rebuild() -> void:
 		child.queue_free()
 	if _current == "":
 		return
-	var hero := _party.build_hero(_db, _current)
+	var hero := _hero_of(_current)
 	if hero == null:
 		return
 	_body.add_child(_head(hero))
@@ -136,6 +143,16 @@ func _rebuild() -> void:
 	_body.add_child(grid)
 	_body.add_child(_footer(hero))
 	_recenter.call_deferred()
+
+
+## Чей лист показываем: в бою — живой боец (хиты и числа как в бою), вне боя —
+## заготовка партии.
+func _hero_of(id: String) -> Combatant:
+	if _live != null:
+		for c in _live.combatants:
+			if c.template == id:
+				return c
+	return _party.build_hero(_db, id)
 
 
 func _recenter() -> void:
@@ -197,7 +214,7 @@ func _footer(hero: Combatant) -> HBoxContainer:
 	up.text = TranslationServer.translate("UI_HERO_LEVEL_UP")
 	up.focus_mode = Control.FOCUS_NONE
 	up.custom_minimum_size = Vector2(200, 0)
-	up.disabled = not _party.can_level_up(_db, _current)
+	up.disabled = _live != null or not _party.can_level_up(_db, _current)
 	UiStyle.style_chron_button(up)
 	up.pressed.connect(_on_level_up)
 	row.add_child(up)

@@ -17,12 +17,14 @@ static func open_window(x: Exploration, id: String) -> void:
 	if id == "journal":
 		x._journal.toggle(x._content.quests, Exploration.flags)
 		return
+	if id == "hero":
+		# Лист героя работает и в бою — по живым числам (ADR-0054).
+		open_hero(x, x._group.selected)
+		return
 	if x._in_combat():
 		return
 	x._path_preview.clear()
 	match id:
-		"hero":
-			x._screens.open_hero_for(x._group.ids)
 		"items":
 			x._screens.open_equipment_for(x._group.ids)
 		"map":
@@ -55,13 +57,14 @@ static func escape(x: Exploration) -> void:
 		toggle_menu(x)
 
 
-## Лист героя по двойному клику (фигура или портрет): у выбранного героя,
-## в разговоре и в бою — как клавиша C, не работает.
+## Лист героя по двойному клику (фигура или портрет) и по клавише C: у выбранного
+## героя; работает и в бою — тогда из живых бойцов (ADR-0054). В разговоре — нет.
 static func open_hero(x: Exploration, id: String) -> void:
-	if x._dialog.is_open() or x._screens.is_open() or x._in_combat():
+	if x._dialog.is_open() or x._screens.is_open():
 		return
 	x._path_preview.clear()
-	x._screens.open_hero_for(x._group.ids, id)
+	var live := x._session.state if x._in_combat() else null
+	x._screens.open_hero_for(x._group.ids, id, live)
 
 
 static func toggle_menu(x: Exploration) -> void:
@@ -149,7 +152,7 @@ static func on_key(x: Exploration, keycode: Key) -> void:
 
 ## Бой: окна партии гаснут, портреты показывают хиты бойцов.
 static func set_combat_ui(x: Exploration, on: bool) -> void:
-	for id: String in ["hero", "items", "map", "rest"]:
+	for id: String in ["items", "map", "rest"]:
 		x._side.set_item_enabled(id, not on)
 	x._refresh_bar()
 

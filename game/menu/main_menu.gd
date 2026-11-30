@@ -19,6 +19,8 @@ func _ready() -> void:
 		if arg.begins_with("--lang="):
 			lang = arg.trim_prefix("--lang=")
 	TranslationServer.set_locale(lang)
+	# Настройки игрока — до всего: полный экран включается с первого экрана (ADR-0056).
+	GameSettings.ensure_loaded()
 	var first := not _visited
 	_visited = true
 	if first and SmokeRun.start_if_asked(get_tree(), args):

@@ -27,6 +27,20 @@ func is_chained(id: String) -> bool:
 	return _chained.get(id, false)
 
 
+## Группа из рамки выбора (ADR-0058): ведёт первый по списку партии из тех, кто
+## в рамке; сцепка у всех попавших, прочие отцеплены. Пустой список — без изменений.
+func set_group(members: Array[String]) -> void:
+	var boxed: Array[String] = []
+	for id in ids:
+		if members.has(id):
+			boxed.append(id)
+	if boxed.is_empty():
+		return
+	selected = boxed[0]
+	for id in ids:
+		_chained[id] = boxed.has(id)
+
+
 ## Отцепить или прицепить героя.
 func toggle_chain(id: String) -> void:
 	if ids.has(id):

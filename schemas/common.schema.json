@@ -312,6 +312,15 @@
         "name_key": {
           "$ref": "common.schema.json#/$defs/locale_key"
         },
+        "outside": {
+          "type": "boolean",
+          "description": "Действие можно показать во вне-боевой полосе героя (ADR-0058); исполнение вне боя — отдельное решение."
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "description": "Иконка game/ui/icons/<id>.svg для кнопок (ADR-0058); пусто — текст."
+        },
         "kind": {
           "enum": [
             "attack",

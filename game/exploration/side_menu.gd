@@ -1,40 +1,48 @@
 class_name SideMenu
 extends VBoxContainer
-## Колонка кнопок окон у левого края экрана (ADR-0035): квадратные кнопки
-## с клавишей сверху и подписью снизу. Нажатие — сигнал [signal chosen] с id кнопки.
+## Колонка окон у левого края (ADR-0035): каменные кнопки-иконки с клавишей-бейджем
+## (ADR-0058). Подпись — в тултипе, не на экране: подсказок на экране нет.
 
 signal chosen(id: String)
 
-const BUTTON_SIZE := Vector2(64, 60)
+const BUTTON := Vector2(60, 60)
+const ICONS := "res://game/ui/icons/"
 
 var _buttons: Dictionary[String, Button] = {}
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 7)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Добавляет кнопку: [param key] — клавиша (подсказка), [param label_key] — ключ подписи.
-func add_item(id: String, key: String, label_key: String) -> void:
+## Добавляет кнопку: [param icon] — файл в game/ui/icons (без .svg),
+## [param label_key] — тултип, [param key] — клавиша-бейдж.
+func add_item(id: String, key: String, icon: String, label_key: String) -> void:
 	var b := Button.new()
-	b.custom_minimum_size = BUTTON_SIZE
+	b.custom_minimum_size = BUTTON
 	b.focus_mode = Control.FOCUS_NONE
-	b.text = "%s\n%s" % [key, tr(label_key)]
+	UiStyle.style_chron_button(b)
+	var face := TextureRect.new()
+	face.texture = load(ICONS + icon + ".svg")
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	face.offset_left = 10
+	face.offset_right = -10
+	face.offset_top = 8
+	face.offset_bottom = -10
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(face)
+	var badge := Label.new()
+	badge.text = key
+	badge.add_theme_font_size_override("font_size", 9)
+	badge.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
+	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	badge.offset_left = -24
+	badge.offset_top = 2
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(badge)
 	b.tooltip_text = "%s (%s)" % [tr(label_key), key]
-	b.add_theme_font_size_override("font_size", 11)
-	b.add_theme_stylebox_override(
-		"normal", UiStyle.box(UiStyle.PANEL_BG, Color(0.4, 0.36, 0.28), 1, 6)
-	)
-	b.add_theme_stylebox_override(
-		"hover", UiStyle.box(UiStyle.PANEL_BG.lightened(0.1), UiStyle.ACTIVE.darkened(0.2), 1, 6)
-	)
-	b.add_theme_stylebox_override(
-		"pressed", UiStyle.box(UiStyle.PANEL_BG.lightened(0.15), UiStyle.ACTIVE, 1, 6)
-	)
-	b.add_theme_stylebox_override(
-		"disabled", UiStyle.box(Color(0.08, 0.08, 0.09, 0.7), Color(0.25, 0.25, 0.27), 1, 6)
-	)
 	b.pressed.connect(func() -> void: chosen.emit(id))
 	_buttons[id] = b
 	add_child(b)

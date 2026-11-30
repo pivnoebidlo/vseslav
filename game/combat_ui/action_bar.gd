@@ -50,8 +50,10 @@ func refresh(
 		box.add_child(items)
 	var end := Button.new()
 	end.text = TranslationServer.translate("UI_END_TURN")
+	end.icon = load("res://game/ui/icons/hourglass.svg")
+	end.expand_icon = false
 	end.size_flags_horizontal = Control.SIZE_SHRINK_END
-	UiStyle.style_cost_button(end, ActionDef.COST_REACTION, false)
+	UiStyle.style_chron_button(end)
 	end.pressed.connect(func() -> void: end_turn_pressed.emit())
 	box.add_child(end)
 
@@ -277,6 +279,10 @@ func _button(actor: Combatant, action: ActionDef, affordable: bool, selected: bo
 	button.disabled = not affordable
 	button.toggle_mode = true
 	button.button_pressed = selected
+	if action.icon != "":
+		button.icon = load("res://game/ui/icons/%s.svg" % action.icon)
+		button.expand_icon = false
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_size_override("font_size", 13)
 	UiStyle.style_cost_button(button, action.cost, selected)
 	button.tooltip_text = _tooltip(actor, action)

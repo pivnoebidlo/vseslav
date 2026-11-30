@@ -197,7 +197,9 @@ static func setup(x: Exploration) -> void:
 	x._session.status_changed.connect(x._on_combat_status)
 	x._session.turn_started.connect(func(id: String) -> void: x._combat_focus = id)
 	x._session.ended.connect(x._on_combat_ended)
-	x._screens.setup(x._content.rules, x._content.merchants_data())
+	x._screens.setup(
+		x._content.rules, x._content.merchants_data(), PortraitCatalog.from_content(x._content)
+	)
 	x._screens.dry_run = SaveStore.disabled
 	# Вещи, отдых, уровень — портреты (хиты) пересчитываются.
 	x._screens.changed.connect(x._refresh_bar)

@@ -317,6 +317,12 @@ func _add_rules(content: ModuleContent, p: Package) -> void:
 		if p.files.has(rel):
 			var data: Dictionary = p.files[rel]
 			content.rules.add(file, data)
+			if file == "characters":
+				# Портрет лежит в папке модуля персонажа (ADR-0055); поздний модуль
+				# заменяет персонажа — и папку вместе с ним.
+				for raw: Variant in JsonRead.get_array(data, "characters"):
+					var c: Dictionary = raw
+					content.character_dirs[JsonRead.get_str(c, "id")] = p.manifest.dir
 
 
 func _add_entries(

@@ -16,3 +16,24 @@ func test_hero_window_builds_and_shows_bio() -> void:
 	screen._on_tab("ratnik")
 	assert_eq(screen._current, "ratnik")
 	assert_not_null(screen._bio_box())
+
+
+func test_in_combat_the_sheet_reads_the_live_fighter() -> void:
+	var db := RulesDb.load_dir(CombatSim.RULES_DIR)
+	var party := Party.from_db(db)
+	party.set_members(["ratnik", "lovchiy", "volkhv"])
+	var data := CombatLoader.read_file(CombatSim.arena_path("doroga"))
+	var errors: Array[String] = []
+	var state := CombatLoader.new_combat(data, 42, db, errors, party)
+	assert_eq(errors, [] as Array[String])
+	var screen := HeroScreen.new()
+	add_child_autofree(screen)
+	screen.open(db, party, ["ratnik", "lovchiy", "volkhv"], "ratnik", state)
+	assert_true(screen.visible)
+	var live: Combatant = null
+	for c in state.combatants:
+		if c.template == "ratnik":
+			live = c
+	assert_not_null(live)
+	assert_same(screen._hero_of("ratnik"), live, "in combat the sheet reads the live fighter")
+	assert_not_same(screen._hero_of("ratnik"), screen._party.build_hero(db, "ratnik"))

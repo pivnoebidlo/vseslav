@@ -166,6 +166,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pressed and _save_key(code):
 		return
 	if _in_combat():
+		# В бою из окон работает лист героя (C, ADR-0054); прочее — вне боя.
+		if pressed and code == KEY_C:
+			ExplorationUi.open_window(self, "hero")
 		return
 	if pressed:
 		ExplorationUi.on_key(self, code)

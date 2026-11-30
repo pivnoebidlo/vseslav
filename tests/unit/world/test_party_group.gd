@@ -43,3 +43,21 @@ func test_next_cycles_through_party() -> void:
 	g.select("volkhv")
 	assert_eq(g.next_id(), "lovchiy")
 	assert_eq(PartyGroup.new().next_id(), "")
+
+
+func test_box_select_group_is_led_by_list_order() -> void:
+	var g := _group()
+	g.select("volkhv")
+	g.set_group(["volkhv", "ratnik"] as Array[String])
+	assert_eq(g.selected, "ratnik", "first in the party list leads (ADR-0058)")
+	assert_true(g.is_chained("ratnik"))
+	assert_true(g.is_chained("volkhv"))
+	assert_false(g.is_chained("lovchiy"), "heroes outside the box are unchained")
+	assert_eq(g.movers(), ["ratnik", "volkhv"] as Array[String])
+
+
+func test_empty_box_changes_nothing() -> void:
+	var g := _group()
+	g.set_group([] as Array[String])
+	assert_eq(g.selected, "lovchiy")
+	assert_eq(g.followers(), ["ratnik", "volkhv"] as Array[String])

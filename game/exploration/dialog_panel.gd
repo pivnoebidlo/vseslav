@@ -34,8 +34,9 @@ func _init() -> void:
 	anchor_bottom = 1.0
 	offset_left = -380
 	offset_right = 380
-	offset_top = -16
-	offset_bottom = -16
+	# Над полосой вне-боевых способностей (ADR-0058), не поверх неё.
+	offset_top = -94
+	offset_bottom = -94
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
@@ -44,7 +45,7 @@ func _init() -> void:
 	header.add_theme_constant_override("separation", 12)
 	box.add_child(header)
 	_name.add_theme_font_size_override("font_size", 18)
-	_name.add_theme_color_override("font_color", UiStyle.ACTIVE)
+	_name.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_name)
 	_trade_button.text = tr("UI_TRADE")

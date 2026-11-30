@@ -67,6 +67,9 @@ var _look := Vector3.ZERO
 var _talk_to := ""
 var _hovered := ""
 var _dialog := DialogPanel.new()
+## Рамка выбора героев и полоса вне-боевых способностей (ADR-0058).
+var _marquee := Marquee.new()
+var _ability_bar := AbilityBar.new()
 var _events := EventPlayer.new()
 var _runner: DialogRunner = null
 var _dice := DiceRoll.new()
@@ -175,9 +178,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		_on_hover(motion.position)
-	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		_on_click(button.position, button.double_click)
+		if _marquee.dragging():
+			_marquee.drag(motion.position)
+		else:
+			_on_hover(motion.position)
+	elif button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			_marquee.begin(button.position)
+		elif _marquee.active():
+			ExplorationUi.select_boxed(self, _marquee.end())
+		else:
+			_on_click(button.position, button.double_click)
 
 
 ## F5 и F9 работают и в бою; true — клавиша обработана.
@@ -199,7 +210,7 @@ func _input_blocked() -> bool:
 
 
 func _on_hover(screen_pos: Vector2) -> void:
-	var id := _unit_under(screen_pos)
+	var id := ExplorationUi.unit_under(self, screen_pos)
 	_set_hovered(id)
 	_map_points.set_hovered(id.trim_prefix("@") if id.begins_with("@") else "")
 	if id.begins_with("@"):
@@ -209,11 +220,12 @@ func _on_hover(screen_pos: Vector2) -> void:
 	elif id != "":
 		_path_preview.clear()
 	else:
-		_preview(_area.path(_leader_cell(), _cell_under(screen_pos), _foe_cells()))
+		var ground := ExplorationUi.cell_under(self, screen_pos)
+		_preview(_area.path(_leader_cell(), ground, _foe_cells()))
 
 
 func _on_click(screen_pos: Vector2, twice := false) -> void:
-	var id := _unit_under(screen_pos)
+	var id := ExplorationUi.unit_under(self, screen_pos)
 	_going_to = ""
 	if _heroes.has(id):
 		_select(id)
@@ -225,37 +237,9 @@ func _on_click(screen_pos: Vector2, twice := false) -> void:
 		_go_talk(id)
 	else:
 		_talk_to = ""
-		_walk_leader(_area.path(_leader_cell(), _cell_under(screen_pos), _foe_cells()))
+		var ground := ExplorationUi.cell_under(self, screen_pos)
+		_walk_leader(_area.path(_leader_cell(), ground, _foe_cells()))
 	_path_preview.clear()
-
-
-func _unit_under(screen_pos: Vector2) -> String:
-	var from := _camera.project_ray_origin(screen_pos)
-	var to := from + _camera.project_ray_normal(screen_pos) * 200.0
-	var hit := get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(from, to)
-	)
-	if hit.is_empty():
-		return ""
-	var collider: Object = hit["collider"]
-	if collider.has_meta("point"):
-		return "@" + str(collider.get_meta("point"))
-	return str(collider.get_meta("unit_id", ""))
-
-
-## Клетка земли под курсором: луч по рельефу (слой земли), мимо — плоскость y = 0.
-func _cell_under(screen_pos: Vector2) -> Vector2i:
-	var origin := _camera.project_ray_origin(screen_pos)
-	var dir := _camera.project_ray_normal(screen_pos)
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * 300.0)
-	query.collision_mask = AreaView.TERRAIN_LAYER
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		var at: Vector3 = hit["position"]
-		return _cell_of(at)
-	if absf(dir.y) < 0.001:
-		return Vector2i(-1, -1)
-	return _cell_of(origin + dir * (-origin.y / dir.y))
 
 
 func _set_hovered(id: String) -> void:
@@ -326,7 +310,10 @@ func _refresh_bar() -> void:
 		else:
 			var hero := _screens.party.build_hero(_content.rules, id)
 			hp[id] = Vector2i(hero.hp, hero.max_hp)
-	_party_bar.refresh(_group, _names, hp, combat, _combat_focus)
+	_party_bar.refresh(_group, _names, hp, _screens.portraits, combat, _combat_focus)
+	_ability_bar.visible = not combat
+	if not combat:
+		_ability_bar.refresh(_group.selected)
 
 
 # --- Ходьба -------------------------------------------------------------------
@@ -775,7 +762,6 @@ func _on_combat_ended(winner: String) -> void:
 	_area_view.set_grid_visible(GameSettings.show_grid)
 	_set_combat_ui(false)
 	_title.text = tr(_area.title_key)
-	_hint.text = tr("UI_EXPLORE_HINT")
 	_trail = [_leader().view.position]
 	_hero_cells.clear()
 

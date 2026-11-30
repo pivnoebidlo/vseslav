@@ -19,7 +19,7 @@
       "heal": "1d8 + SPELL", "resource": "channel", "tags": ["magic"] },
 
     { "id": "second_wind", "name_key": "ACT_SECOND_WIND", "cost": "bonus", "kind": "heal", "target": "self",
-      "heal": "1d10 + LEVEL", "resource": "second_wind" },
+      "heal": "1d10 + LEVEL", "resource": "second_wind", "outside": true, "icon": "herb" },
     { "id": "action_surge", "name_key": "ACT_ACTION_SURGE", "cost": "free", "kind": "effect", "target": "self",
       "special": "extra_action", "resource": "action_surge" },
 
@@ -30,7 +30,7 @@
     { "id": "produce_flame", "name_key": "ACT_PRODUCE_FLAME", "kind": "attack", "attack_type": "ranged",
       "ability": "spell", "range": 12, "tags": ["spell", "magic", "fire"],
       "damage": [ { "formula": "1d8", "type": "fire" } ],
-      "at_level": { "5": { "damage": [ { "formula": "2d8", "type": "fire" } ] } } },
+      "at_level": { "5": { "damage": [ { "formula": "2d8", "type": "fire" } ] } }, "outside": true, "icon": "flame" },
     { "id": "thorn_whip", "name_key": "ACT_THORN_WHIP", "kind": "attack", "attack_type": "melee",
       "ability": "spell", "range": 6, "tags": ["spell", "magic"],
       "damage": [ { "formula": "1d6", "type": "piercing" } ],
@@ -40,7 +40,7 @@
       "damage": [ { "formula": "1d12", "type": "poison" } ],
       "at_level": { "5": { "damage": [ { "formula": "2d12", "type": "poison" } ] } } },
     { "id": "cure_wounds", "name_key": "ACT_CURE_WOUNDS", "kind": "heal", "target": "ally", "range": 1,
-      "heal": "2d8 + SPELL", "spell_level": 1, "upcast": "2d8", "tags": ["spell", "magic"] },
+      "heal": "2d8 + SPELL", "spell_level": 1, "upcast": "2d8", "tags": ["spell", "magic"], "outside": true, "icon": "herb" },
     { "id": "healing_word", "name_key": "ACT_HEALING_WORD", "cost": "bonus", "kind": "heal", "target": "ally",
       "range": 12, "heal": "2d4 + SPELL", "spell_level": 1, "upcast": "2d4", "tags": ["spell", "magic"] },
     { "id": "entangle", "name_key": "ACT_ENTANGLE", "kind": "save", "target": "point", "range": 18,

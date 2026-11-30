@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Vseslav — макет интерфейса в духе Baldur's Gate 1/2, версия 2</title>
+<!-- Макет HUD исследования (документация, игрой не читается). Версия 2 по отзыву:
+     под диалогом — полоса вне-боевых способностей героя; кнопки — иконки, не текст.
+     Портреты — настоящие файлы игры. -->
+<style>
+	:root {
+		--stone: #1b1712;
+		--stone-2: #26201a;
+		--stone-3: #2f281f;
+		--gold: #c8a55c;
+		--gold-dim: #8a7245;
+		--gold-dark: #5c4b2e;
+		--parchment: #d8c9a3;
+		--parchment-dim: #9a8c6e;
+		--frame: #6b5636;
+		--hp-good: #4a9a4a;
+		--hp-mid: #c9a227;
+		--hp-low: #b03030;
+	}
+	* { box-sizing: border-box; margin: 0; padding: 0; }
+	body {
+		background: #0a0806;
+		font-family: Georgia, 'Times New Roman', serif;
+		color: var(--parchment);
+		padding: 30px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 26px;
+	}
+	.note { color: var(--parchment-dim); font-size: 14px; max-width: 1280px; }
+	.note b { color: var(--gold); }
+	svg { display: block; }
+
+	/* ===================== Экран исследования ===================== */
+	.screen {
+		width: 1280px; height: 800px;
+		position: relative;
+		overflow: hidden;
+		border: 2px solid #000;
+		box-shadow: 0 30px 80px rgba(0,0,0,.8);
+	}
+	.scene { position: absolute; inset: 0; }
+	.scene .sky {
+		position: absolute; inset: 0 0 55% 0;
+		background: linear-gradient(#3a3d52 0%, #6a5b4a 70%, #8a6f4e 100%);
+	}
+	.scene .sun {
+		position: absolute; left: 68%; top: 12%;
+		width: 120px; height: 120px; border-radius: 50%;
+		background: radial-gradient(circle, #e8c884 0%, rgba(232,200,132,0) 70%);
+	}
+	.scene .ground {
+		position: absolute; inset: 45% 0 0 0;
+		background: linear-gradient(#3d4a2c 0%, #2c3820 45%, #232c19 100%);
+	}
+	.scene .road {
+		position: absolute; left: 30%; right: 30%; top: 52%;
+		height: 240px;
+		background: linear-gradient(#5c4f38, #4a3f2c);
+		transform: perspective(300px) rotateX(24deg);
+		opacity: .9;
+	}
+	.house { position: absolute; background: #241c12; border: 1px solid #191410; }
+	.house.h1 { left: 46%; top: 34%; width: 130px; height: 74px; }
+	.house.h2 { left: 60%; top: 40%; width: 90px;  height: 56px; }
+	.house.h3 { left: 22%; top: 42%; width: 80px;  height: 50px; }
+	.roof { position: absolute; background: #171009; }
+	.roof.r1 { left: 44.5%; top: 30%; width: 134px; height: 30px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+	.roof.r2 { left: 59%;  top: 36.5%; width: 94px; height: 24px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+	.roof.r3 { left: 21%;  top: 38.5%; width: 84px; height: 22px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+	.tree {
+		position: absolute; border-radius: 50% 50% 40% 40%;
+		background: radial-gradient(circle at 40% 35%, #1e2a15, #14200e 70%);
+	}
+	.tree.t1 { left: 6%;  top: 36%; width: 150px; height: 130px; }
+	.tree.t2 { left: 80%; top: 33%; width: 190px; height: 160px; }
+	.tree.t3 { left: 88%; top: 55%; width: 150px; height: 120px; }
+	.smoke { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 100%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+
+	/* --- Название области --- */
+	.plaque {
+		position: absolute; left: 14px; top: 12px;
+		background: linear-gradient(#241d15, #191410);
+		border: 1px solid var(--frame);
+		outline: 1px solid #050403;
+		padding: 8px 18px;
+		box-shadow: 0 4px 14px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.04);
+	}
+	.plaque .area {
+		color: var(--gold);
+		font-size: 17px;
+		letter-spacing: 3px;
+		font-variant: small-caps;
+		text-shadow: 0 1px 0 #000;
+	}
+
+	/* --- Левая колонка окон: иконки, не текст --- */
+	.windows {
+		position: absolute; left: 14px; top: 76px;
+		display: flex; flex-direction: column; gap: 7px;
+	}
+	.win {
+		width: 60px; height: 60px;
+		background: linear-gradient(#33291c, #241c12);
+		border: 1px solid var(--frame);
+		outline: 1px solid #050403;
+		box-shadow: 0 3px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+		display: flex; align-items: center; justify-content: center;
+		position: relative;
+		cursor: pointer;
+	}
+	.win svg { margin-top: 3px; }
+	.win:hover { border-color: var(--gold-dim); }
+	.win .key {
+		position: absolute; top: 2px; right: 3px;
+		color: var(--gold); font-size: 9px;
+		border: 1px solid var(--gold-dark);
+		padding: 0 3px;
+		background: #14100a;
+	}
+	.win.active {
+		border-color: var(--gold);
+		box-shadow: 0 0 10px rgba(200,165,92,.35), inset 0 0 12px rgba(200,165,92,.15);
+	}
+
+	/* --- Портреты партии --- */
+	.party {
+		position: absolute; right: 12px; top: 12px;
+		display: flex; flex-direction: column; gap: 6px;
+	}
+	.card {
+		width: 104px; height: 128px;
+		position: relative;
+		background: #0c0a07;
+		border: 2px solid var(--frame);
+		outline: 1px solid #050403;
+		box-shadow: 0 4px 10px rgba(0,0,0,.6);
+	}
+	.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+	.card .name {
+		position: absolute; left: 0; right: 0; bottom: 14px;
+		text-align: center;
+		color: var(--parchment); font-size: 12px; letter-spacing: 1px;
+		text-shadow: 0 1px 2px #000, 0 0 6px #000;
+		font-variant: small-caps;
+	}
+	.card .hp {
+		position: absolute; left: 3px; right: 3px; bottom: 3px; height: 7px;
+		background: #0a0806;
+		border: 1px solid #000;
+	}
+	.card .hp i { display: block; height: 100%; }
+	.card.selected { border-color: var(--gold); box-shadow: 0 0 14px rgba(200,165,92,.5); }
+	.card.dead { filter: grayscale(.9) brightness(.5); }
+	.card .chain {
+		position: absolute; top: 2px; right: 3px;
+		color: var(--gold-dim); font-size: 10px;
+		text-shadow: 0 1px 2px #000;
+	}
+	.card.follower .chain { color: #555; }
+
+	/* --- Способности вне боя: полоса под диалоговым окном --- */
+	.abilities {
+		position: absolute; left: 50%; bottom: 14px;
+		transform: translateX(-50%);
+		display: flex; gap: 5px; align-items: center;
+		background: linear-gradient(#241d15, #191410);
+		border: 1px solid var(--frame);
+		outline: 1px solid #050403;
+		padding: 6px 8px;
+		box-shadow: 0 6px 16px rgba(0,0,0,.65);
+	}
+	.abilities .who {
+		width: 46px; height: 46px;
+		position: relative;
+		border: 1px solid var(--gold-dim);
+		background: #0c0a07;
+	}
+	.abilities .who img { width: 100%; height: 100%; object-fit: cover; }
+	.abilities .who::after {
+		content: ''; position: absolute; inset: 3px;
+		border: 1px solid rgba(200,165,92,.25);
+	}
+	.slot {
+		width: 46px; height: 46px;
+		background: linear-gradient(#33291c, #241c12);
+		border: 1px solid var(--frame);
+		display: flex; align-items: center; justify-content: center;
+		position: relative;
+		cursor: pointer;
+	}
+	.slot:hover { border-color: var(--gold-dim); }
+	.slot.used { filter: grayscale(.8) brightness(.55); }
+	.slot .n {
+		position: absolute; bottom: 1px; right: 2px;
+		color: var(--parchment); font-size: 9px;
+		text-shadow: 0 1px 1px #000;
+	}
+	.slot.empty { border-style: dashed; border-color: #3f3423; }
+
+	/* --- Герои на карте и рамка выбора --- */
+	.fig { position: absolute; width: 34px; }
+	.fig .head {
+		width: 14px; height: 14px; border-radius: 50%;
+		background: #2a2118; border: 1px solid #3a2f22;
+		margin: 0 auto;
+	}
+	.fig .body {
+		width: 22px; height: 30px;
+		border-radius: 10px 10px 4px 4px;
+		background: #241c12; border: 1px solid #3a2f22;
+		margin: -2px auto 0;
+	}
+	.fig.selected .body {
+		border-color: var(--gold-dim);
+		box-shadow: 0 0 8px rgba(200,165,92,.45);
+	}
+	.fig.selected .ring {
+		display: block;
+		width: 40px; height: 16px;
+		border: 1px dashed var(--gold-dim);
+		border-radius: 50%;
+		margin: -8px auto 0;
+		opacity: .7;
+	}
+	.fig .ring { display: none; }
+	.marquee {
+		position: absolute; left: 430px; top: 380px;
+		width: 330px; height: 190px;
+		border: 1.5px dashed var(--gold);
+		background: rgba(200,165,92,.07);
+	}
+
+	/* --- Диалог над полосой способностей --- */
+	.dialog {
+		position: absolute; left: 50%; bottom: 78px;
+		transform: translateX(-50%);
+		width: 640px;
+		background: linear-gradient(rgba(20,17,12,.97), rgba(14,11,8,.97));
+		border: 1px solid var(--frame);
+		outline: 1px solid #050403;
+		box-shadow: 0 10px 30px rgba(0,0,0,.7), inset 0 0 40px rgba(0,0,0,.5);
+		padding: 10px 16px 12px;
+	}
+	.dialog::before {
+		content: '✦';
+		position: absolute; top: 4px; left: 8px;
+		color: var(--gold-dim); font-size: 10px;
+	}
+	.dialog .who { color: var(--gold); font-size: 16px; letter-spacing: 2px; font-variant: small-caps; margin-bottom: 4px; }
+	.dialog .line { color: var(--parchment); font-size: 14px; line-height: 1.45; }
+	.dialog .opt { color: var(--parchment-dim); font-size: 13px; margin-top: 6px; line-height: 1.5; }
+	.dialog .opt b { color: var(--parchment); font-weight: normal; }
+	.dialog .opt b:hover { color: var(--gold); }
+
+	/* ===================== Полоса боя ===================== */
+	.combat-demo {
+		width: 1280px;
+		display: flex; flex-direction: column; gap: 10px;
+		align-items: center;
+	}
+	.combat-demo .cap { color: var(--parchment-dim); font-size: 13px; letter-spacing: 2px; font-variant: small-caps; }
+	.initiative {
+		display: flex; gap: 4px;
+		background: linear-gradient(#241d15, #191410);
+		border: 1px solid var(--frame);
+		padding: 4px 6px;
+		box-shadow: 0 4px 12px rgba(0,0,0,.6);
+	}
+	.initiative .unit {
+		padding: 3px 10px;
+		font-size: 12px;
+		color: var(--parchment-dim);
+		border: 1px solid transparent;
+	}
+	.initiative .unit.now {
+		color: var(--gold);
+		border-color: var(--gold-dim);
+		background: rgba(200,165,92,.08);
+	}
+	.initiative .unit.foe { color: #b03030; }
+	.actions {
+		display: flex; gap: 6px; align-items: center;
+		background: linear-gradient(#261f16, #1b1510);
+		border: 1px solid var(--frame);
+		padding: 8px 10px;
+		box-shadow: 0 6px 18px rgba(0,0,0,.7);
+	}
+	.act {
+		width: 52px; height: 46px;
+		background: linear-gradient(#33291c, #241c12);
+		border: 1px solid var(--frame);
+		display: flex; align-items: center; justify-content: center;
+		position: relative;
+		cursor: pointer;
+	}
+	.act:hover { border-color: var(--gold-dim); }
+	.act.bonus svg { stroke: #7fae7f; }
+	.act.used { filter: grayscale(.8) brightness(.55); }
+	.act.big {
+		width: 130px;
+		color: var(--gold);
+		border-color: var(--gold-dark);
+		font-size: 12px; font-variant: small-caps; letter-spacing: 1px;
+	}
+	.logline { color: var(--parchment-dim); font-size: 12px; font-style: italic; }
+	.logline b { color: var(--gold); font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body>
+<p class="note">
+	<b>Макет v3.</b> Полоса вне-боевых способностей под диалогом; кнопки — <b>иконки</b>, не текст;
+	подсказок нет — только тултипы. Новое: <b>выбор рамкой</b> — зажми ЛКМ и потяни: золотой
+	прямоугольник выбирает героев на карте (в рамке — двое, вокруг ног пунктир), клик —
+	и группа идёт. Пустая рамка или рамка мимо — ничего не меняется. В бою рамки нет.
+</p>
+
+<!-- Иконки: золотой штрих, общий стиль -->
+<svg width="0" height="0" style="position:absolute">
+	<defs>
+		<g id="i-hero" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M6 13a6 6 0 0 1 12 0v6h-12z"/>
+			<path d="M6 16h12"/>
+			<path d="M12 7v3"/>
+		</g>
+		<g id="i-bag" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M10 8c0-3 1-5 2-5s2 2 2 5"/>
+			<path d="M8 8h8l2 4c1 6-2 9-6 9s-7-3-6-9z"/>
+			<path d="M11 12h2"/>
+		</g>
+		<g id="i-book" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M12 7c-2-2-5-2-7-1v12c2-1 5-1 7 1 2-2 5-2 7-1V6c-2-1-5-1-7 1z"/>
+			<path d="M12 7v12"/>
+			<path d="M8 10h2M8 13h2M14 10h2M14 13h2"/>
+		</g>
+		<g id="i-map" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M5 6l5 2 4-2 5 2v10l-5-2-4 2-5-2z"/>
+			<path d="M10 8v10M14 6v10"/>
+			<circle cx="12" cy="11" r="1.3"/>
+		</g>
+		<g id="i-fire" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M12 4c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/>
+			<path d="M12 9c1.5 2 2.5 3 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.5 1-2.5 2.5-4.5z"/>
+			<path d="M7 20h10"/>
+		</g>
+		<g id="i-gear" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<circle cx="12" cy="12" r="3.5"/>
+			<path d="M12 5V7M12 17v2M5 12h2M17 12h2M7 7l1.4 1.4M15.6 15.6L17 17M17 7l-1.4 1.4M8.4 15.6L7 17"/>
+		</g>
+		<g id="i-flame" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M12 3c4 5 6 7 6 11a6 6 0 0 1-12 0c0-4 2-6 6-11z"/>
+			<path d="M12 10c1.7 2.3 2.7 3.7 2.7 5.3a2.7 2.7 0 0 1-5.4 0c0-1.6 1-3 2.7-5.3z"/>
+		</g>
+		<g id="i-herb" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M9 3c-1 4-1 6 3 8"/>
+			<path d="M15 3c1 4 1 6-3 8"/>
+			<path d="M12 11v10"/>
+			<path d="M8 17c1-1 3-1 4 0 1-1 3-1 4 0"/>
+		</g>
+		<g id="i-sun" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<circle cx="12" cy="12" r="4"/>
+			<path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.5 6.5l1.5 1.5M16 16l1.5 1.5M17.5 6.5L16 8M8 16l-1.5 1.5"/>
+		</g>
+		<g id="i-moon" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M14 3a9 9 0 1 0 7 14A9 9 0 0 1 14 3z"/>
+		</g>
+		<g id="i-sword" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M5 19l9-9"/>
+			<path d="M14 4l6 6-3 1-4-4z"/>
+			<path d="M7 13l4 4M4 20l3-3"/>
+		</g>
+		<g id="i-spear" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M12 3v18"/>
+			<path d="M12 3l-2.5 5h5z"/>
+			<path d="M8 17h8"/>
+		</g>
+		<g id="i-stake" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M12 4v16"/>
+			<path d="M12 8l4-3M12 8l-4-3M12 12l4-3M12 12l-4-3"/>
+			<path d="M8 20h8"/>
+		</g>
+		<g id="i-hourglass" fill="none" stroke="#c8a55c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M7 3h10M7 21h10"/>
+			<path d="M8 3c0 4 1.5 6 4 9-2.5 3-4 5-4 9M16 3c0 4-1.5 6-4 9 2.5 3 4 5 4 9"/>
+		</g>
+	</defs>
+</svg>
+
+<div class="screen">
+	<div class="scene">
+		<div class="sky"></div>
+		<div class="sun"></div>
+		<div class="ground"></div>
+		<div class="road"></div>
+		<div class="house h1"></div><div class="roof r1"></div>
+		<div class="house h2"></div><div class="roof r2"></div>
+		<div class="house h3"></div><div class="roof r3"></div>
+		<div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div>
+		<div class="smoke"></div>
+		<div class="fig selected" style="left: 470px; top: 425px"><div class="head"></div><div class="body"></div><div class="ring"></div></div>
+		<div class="fig selected" style="left: 640px; top: 465px"><div class="head"></div><div class="body"></div><div class="ring"></div></div>
+		<div class="fig" style="left: 830px; top: 500px"><div class="head"></div><div class="body"></div><div class="ring"></div></div>
+	</div>
+
+	<div class="marquee"></div>
+
+	<div class="plaque"><div class="area">Деревня у дороги</div></div>
+
+	<div class="windows">
+		<div class="win" title="Лист героя: биография и числа (C)"><span class="key">C</span>
+			<svg width="28" height="28" viewBox="0 0 24 24"><use href="#i-hero"/></svg></div>
+		<div class="win" title="Снаряжение отряда (I), двойной клик по герою"><span class="key">I</span>
+			<svg width="28" height="28" viewBox="0 0 24 24"><use href="#i-bag"/></svg></div>
+		<div class="win" title="Журнал заданий (J)"><span class="key">J</span>
+			<svg width="28" height="28" viewBox="0 0 24 24"><use href="#i-book"/></svg></div>
+		<div class="win" title="Карта земли (M) — в городах"><span class="key">M</span>
+			<svg width="28" height="28" viewBox="0 0 24 24"><use href="#i-map"/></svg></div>
+		<div class="win" title="Отдых: короткий и длинный (R)"><span class="key">R</span>
+			<svg width="28" height="28" viewBox="0 0 24 24"><use href="#i-fire"/></svg></div>
+		<div class="win active" title="Меню игры: сохранение, опции, выход (Esc)"><span class="key">Esc</span>
+			<svg width="28" height="28" viewBox="0 0 24 24"><use href="#i-gear"/></svg></div>
+	</div>
+
+	<div class="party">
+		<div class="card selected" title="Эймунд — выбран; в группе">
+			<img src="../../modules/base/assets/portraits/ratnik.png" alt="">
+			<span class="chain">⛓</span>
+			<span class="name">Эймунд</span>
+			<span class="hp"><i style="width: 100%; background: var(--hp-good)"></i></span>
+		</div>
+		<div class="card" title="Горазд — в группе">
+			<img src="../../modules/base/assets/portraits/lovchiy.png" alt="">
+			<span class="chain">⛓</span>
+			<span class="name">Горазд</span>
+			<span class="hp"><i style="width: 80%; background: var(--hp-mid)"></i></span>
+		</div>
+		<div class="card" title="Велемир — в группе">
+			<img src="../../modules/base/assets/portraits/volkhv.png" alt="">
+			<span class="chain">⛓</span>
+			<span class="name">Велемир</span>
+			<span class="hp"><i style="width: 55%; background: var(--hp-low)"></i></span>
+		</div>
+		<div class="card follower" title="Тать — следует за отрядом">
+			<img src="../../modules/base/assets/portraits/tat.png" alt="">
+			<span class="chain">·</span>
+			<span class="name">Тать</span>
+			<span class="hp"><i style="width: 92%; background: var(--hp-good)"></i></span>
+		</div>
+		<div class="card dead" title="Ярый — без сознания">
+			<img src="../../modules/base/assets/portraits/yaryy.png" alt="">
+			<span class="chain">⛓</span>
+			<span class="name">Ярый</span>
+			<span class="hp"><i style="width: 0%"></i></span>
+		</div>
+	</div>
+
+	<div class="dialog">
+		<div class="who">Кузнец Жирослав</div>
+		<div class="line">— Ну? Подковать кого или топор наточить? Говори скорее, горн стынет.</div>
+		<div class="opt"><b>1. Нам бы припасов в дорогу.</b></div>
+		<div class="opt"><b>2. Что в кузе слышно?</b></div>
+		<div class="opt"><b>3. [Торг] Показать товар.</b></div>
+		<div class="opt"><b>4. Прощай.</b></div>
+	</div>
+
+	<div class="abilities" title="Способности выбранного героя вне боя">
+		<div class="who"><img src="../../modules/base/assets/portraits/ratnik.png" alt=""></div>
+		<div class="slot" title="Живой огонь — костёр без кремня"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-flame"/></svg></div>
+		<div class="slot" title="Лечение ран — перевязать отряд"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-herb"/></svg></div>
+		<div class="slot" title="Благословение — удача в дороге"><span class="n">3</span><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-sun"/></svg></div>
+		<div class="slot used" title="Лунный столп — до рассвета не повторить"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-moon"/></svg></div>
+		<div class="slot empty" title="Пустой слот"></div>
+		<div class="slot empty" title="Пустой слот"></div>
+	</div>
+</div>
+
+<div class="combat-demo">
+	<div class="cap">— Те же камень и золото в бою: иконки вместо надписей —</div>
+	<div class="initiative">
+		<span class="unit now">Эймунд</span><span class="unit">Горазд</span><span class="unit foe">атаман</span><span class="unit">Велемир</span><span class="unit foe">разбойник</span>
+	</div>
+	<div class="actions">
+		<div class="act" title="Меч — атака"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-sword"/></svg></div>
+		<div class="act" title="Сулица — метнуть"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-spear"/></svg></div>
+		<div class="act bonus" title="Живой огонь — бонусное действие"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-flame"/></svg></div>
+		<div class="act" title="Осиновый кол"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-stake"/></svg></div>
+		<div class="act used" title="Отвар — потрачено"><svg width="26" height="26" viewBox="0 0 24 24"><use href="#i-herb"/></svg></div>
+		<div class="act big" title="Передать ход"><svg width="22" height="22" viewBox="0 0 24 24" style="margin-right:6px"><use href="#i-hourglass"/></svg>Конец хода</div>
+	</div>
+	<div class="logline">Эймунд бьёт мечом: <b>19</b> против КД 13 — <b>попадание</b>, урон 8.</div>
+</div>
+
+</body>
+</html>

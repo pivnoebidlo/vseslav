@@ -59,6 +59,11 @@ const MASTERIES_IMPLEMENTED: Array[String] = ["graze", "sap", "topple", "vex"]
 
 var id: String = ""
 var name_key: String = ""
+## Можно показать в полосе вне-боевых способностей (ADR-0058); исполнение вне боя —
+## отдельное решение о стоимости и целях.
+var outside := false
+## Иконка действия: id файла game/ui/icons/<icon>.svg; пусто — текстовая кнопка.
+var icon := ""
 var cost: String = COST_ACTION
 var kind: String = KIND_ATTACK
 ## Для атак: melee или ranged.
@@ -184,6 +189,8 @@ static func from_dict(data: Dictionary, errors: Array[String] = []) -> ActionDef
 	var a := ActionDef.new()
 	a.id = JsonRead.get_str(data, "id")
 	a.name_key = JsonRead.get_str(data, "name_key", a.id)
+	a.outside = JsonRead.get_bool(data, "outside")
+	a.icon = JsonRead.get_str(data, "icon")
 	a.cost = JsonRead.get_str(data, "cost", COST_ACTION)
 	a.kind = JsonRead.get_str(data, "kind", KIND_ATTACK)
 	a.attack_type = JsonRead.get_str(data, "attack_type", MELEE)

@@ -140,6 +140,49 @@ static func travel(x: Exploration, city_id: String) -> void:
 	)
 
 
+## Фигура или точка под курсором: id юнита, "@<точка>" или пусто.
+static func unit_under(x: Exploration, screen_pos: Vector2) -> String:
+	var from := x._camera.project_ray_origin(screen_pos)
+	var to := from + x._camera.project_ray_normal(screen_pos) * 200.0
+	var hit := x.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(from, to)
+	)
+	if hit.is_empty():
+		return ""
+	var collider: Object = hit["collider"]
+	if collider.has_meta("point"):
+		return "@" + str(collider.get_meta("point"))
+	return str(collider.get_meta("unit_id", ""))
+
+
+## Клетка земли под курсором: луч по рельефу (слой земли), мимо — плоскость y = 0.
+static func cell_under(x: Exploration, screen_pos: Vector2) -> Vector2i:
+	var origin := x._camera.project_ray_origin(screen_pos)
+	var dir := x._camera.project_ray_normal(screen_pos)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * 300.0)
+	query.collision_mask = AreaView.TERRAIN_LAYER
+	var hit := x.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var at: Vector3 = hit["position"]
+		return x._cell_of(at)
+	if absf(dir.y) < 0.001:
+		return Vector2i(-1, -1)
+	return x._cell_of(origin + dir * (-origin.y / dir.y))
+
+
+## Рамка выбора (ADR-0058): герои внутри прямоугольника — marching group,
+## ведёт первый по списку (PartyGroup.set_group).
+static func select_boxed(x: Exploration, box: Rect2) -> void:
+	var boxed: Array[String] = []
+	for id in x._group.ids:
+		var view: UnitView = x._heroes[id].view
+		var at := x._camera.unproject_position(view.position + Vector3(0.0, 1.2, 0.0))
+		if box.has_point(at):
+			boxed.append(id)
+	x._group.set_group(boxed)
+	x._refresh_bar()
+
+
 ## Клавиши карты: G — сетка, Tab — герой, C/I/J/M/R — окна (ADR-0035, ADR-0051).
 static func on_key(x: Exploration, keycode: Key) -> void:
 	match keycode:
@@ -180,20 +223,18 @@ static func setup(x: Exploration) -> void:
 	column.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
-	x._title.add_theme_font_size_override("font_size", 20)
+	x._title.add_theme_font_size_override("font_size", 17)
+	x._title.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
+	x._title.add_theme_stylebox_override(
+		"panel", UiStyle.chron_box(UiStyle.CHRON_STONE, UiStyle.CHRON_FRAME)
+	)
 	box.add_child(x._title)
-	x._hint.text = x.tr("UI_EXPLORE_HINT")
-	x._hint.modulate = Color(1, 1, 1, 0.7)
-	x._hint.add_theme_font_size_override("font_size", 12)
-	x._hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	x._hint.custom_minimum_size = Vector2(300, 0)
-	box.add_child(x._hint)
-	x._side.add_item("hero", "C", "UI_SIDE_HERO")
-	x._side.add_item("items", "I", "UI_SIDE_ITEMS")
-	x._side.add_item("journal", "J", "UI_SIDE_JOURNAL")
-	x._side.add_item("map", "M", "UI_SIDE_MAP")
-	x._side.add_item("rest", "R", "UI_REST")
-	x._side.add_item("menu", "Esc", "UI_SIDE_MENU")
+	x._side.add_item("hero", "C", "hero", "UI_SIDE_HERO")
+	x._side.add_item("items", "I", "bag", "UI_SIDE_ITEMS")
+	x._side.add_item("journal", "J", "book", "UI_SIDE_JOURNAL")
+	x._side.add_item("map", "M", "map", "UI_SIDE_MAP")
+	x._side.add_item("rest", "R", "fire", "UI_REST")
+	x._side.add_item("menu", "Esc", "gear", "UI_SIDE_MENU")
 	x._side.chosen.connect(func(id: String) -> void: open_window(x, id))
 	x._side.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(x._side)
@@ -238,6 +279,12 @@ static func setup(x: Exploration) -> void:
 	x._dialog.trade_pressed.connect(func(m: String) -> void: trade_with(x, m))
 	x._screens.trade_closed.connect(func() -> void: on_trade_closed(x))
 	x._events.setup()
+	layer.add_child(x._marquee)
+	x._ability_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	x._ability_bar.offset_top -= 14
+	x._ability_bar.offset_bottom -= 14
+	x._ability_bar.setup(x._content.rules, x._screens.party, x._screens.portraits)
+	layer.add_child(x._ability_bar)
 	layer.add_child(x._events)
 	x._events.notice.connect(x._notify)
 	x._events.finished.connect(x._on_events_finished)

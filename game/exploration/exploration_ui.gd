@@ -57,8 +57,17 @@ static func escape(x: Exploration) -> void:
 		toggle_menu(x)
 
 
-## Лист героя по двойному клику (фигура или портрет) и по клавише C: у выбранного
-## героя; работает и в бою — тогда из живых бойцов (ADR-0054). В разговоре — нет.
+## Двойной клик по портрету или фигуре героя — окно «Вещи» этого героя (ADR-0057);
+## вне боя и вне разговора.
+static func open_inventory(x: Exploration, id: String) -> void:
+	if x._dialog.is_open() or x._screens.is_open() or x._in_combat():
+		return
+	x._path_preview.clear()
+	x._screens.open_equipment_for(x._group.ids, "", id)
+
+
+## Лист героя по клавише C и кнопке «Герой»: у выбранного героя; работает и в бою —
+## тогда из живых бойцов (ADR-0054). В разговоре — нет.
 static func open_hero(x: Exploration, id: String) -> void:
 	if x._dialog.is_open() or x._screens.is_open():
 		return
@@ -190,7 +199,7 @@ static func setup(x: Exploration) -> void:
 	column.add_child(x._side)
 	layer.add_child(x._party_bar)
 	x._party_bar.hero_selected.connect(x._select)
-	x._party_bar.hero_double_clicked.connect(func(id: String) -> void: open_hero(x, id))
+	x._party_bar.hero_double_clicked.connect(func(id: String) -> void: open_inventory(x, id))
 	x._party_bar.chain_toggled.connect(x._toggle_chain)
 	x._session.setup(layer, x._board, x._world)
 	x._session.show_ui(false)

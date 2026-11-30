@@ -174,7 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion != null:
 		_on_hover(motion.position)
 	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		_on_click(button.position)
+		_on_click(button.position, button.double_click)
 
 
 ## F5 и F9 работают и в бою; true — клавиша обработана.
@@ -209,11 +209,13 @@ func _on_hover(screen_pos: Vector2) -> void:
 		_preview(_area.path(_leader_cell(), _cell_under(screen_pos), _foe_cells()))
 
 
-func _on_click(screen_pos: Vector2) -> void:
+func _on_click(screen_pos: Vector2, twice := false) -> void:
 	var id := _unit_under(screen_pos)
 	_going_to = ""
 	if _heroes.has(id):
 		_select(id)
+		if twice:
+			ExplorationUi.open_hero(self, id)
 	elif id.begins_with("@"):
 		_go_point(id.trim_prefix("@"))
 	elif _npcs.has(id):

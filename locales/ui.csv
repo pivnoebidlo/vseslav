@@ -262,7 +262,7 @@ UI_MENU_SUBTITLE,"Рабочая сборка: деревня, лес и пог�
 UI_MENU_EXPLORE,Новая игра,New game
 UI_MENU_QUIT,Выход,Quit
 UI_MENU,В меню,Menu
-UI_EXPLORE_HINT,"ЛКМ по земле — идти, по жителю — поговорить, по герою или портрету — выбрать (Tab — следующий). M — карта, G — сетка, колесо — масштаб, Q/E — поворот, F5/F9 — сохранить/загрузить, Esc — меню.","LMB on the ground to walk, on a villager to talk, on a hero or portrait to select (Tab for next). M opens the map, G toggles the grid, wheel zooms, Q/E rotate, F5/F9 save/load, Esc opens the menu."
+UI_EXPLORE_HINT,"ЛКМ по земле — идти, по жителю — поговорить, по герою или портрету — выбрать, двойной клик — лист героя (Tab — следующий). M — карта, G — сетка, колесо — масштаб, Q/E — поворот, F5/F9 — сохранить/загрузить, Esc — меню.","LMB on the ground to walk, on a villager to talk, on a hero or portrait to select, double-click opens the sheet (Tab for next). M opens the map, G toggles the grid, wheel zooms, Q/E rotate, F5/F9 save/load, Esc opens the menu."
 UI_EXPLORE_NO_START,"В загруженных модулях нет начальной области (module.json → start).","No starting area in the loaded modules (module.json → start)."
 UI_DIALOG_LEAVE,Уйти,Leave
 UI_GRID,Сетка (G),Grid (G)

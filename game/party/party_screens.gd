@@ -94,9 +94,9 @@ func _on_travel_chosen(city_id: String) -> void:
 	travel_chosen.emit(city_id)
 
 
-func open_hero_for(heroes: Array[String]) -> void:
+func open_hero_for(heroes: Array[String], current: String = "") -> void:
 	_hide_all()
-	_hero.open(_db, party, heroes)
+	_hero.open(_db, party, heroes, current)
 
 
 func _hide_all() -> void:

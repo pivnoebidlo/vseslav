@@ -70,6 +70,8 @@ var _dialog := DialogPanel.new()
 ## Рамка выбора героев и полоса вне-боевых способностей (ADR-0058).
 var _marquee := Marquee.new()
 var _ability_bar := AbilityBar.new()
+## Отпускание после рамки: оно уже выбрало группу — не считать его кликом «идти».
+var _box_picked := false
 var _events := EventPlayer.new()
 var _runner: DialogRunner = null
 var _dice := DiceRoll.new()
@@ -152,6 +154,25 @@ func _process(delta: float) -> void:
 # --- Ввод ---------------------------------------------------------------------
 
 
+## Рамка выбора (ADR-0058): тянется и отпускается поверх чего угодно — отпускание
+## ловим в _input, он идёт раньше интерфейса и не съедается кнопками под курсором.
+func _input(event: InputEvent) -> void:
+	if not _marquee.holding():
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		_marquee.drag(motion.position)
+		return
+	var button := event as InputEventMouseButton
+	if button == null or button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var was_active := _marquee.active()
+	var box := _marquee.end()
+	_box_picked = was_active
+	if was_active and not _input_blocked():
+		ExplorationUi.select_boxed(self, box)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var pressed := key != null and key.pressed and not key.echo
@@ -178,15 +199,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		if _marquee.holding():
-			_marquee.drag(motion.position)
-		else:
-			_on_hover(motion.position)
+		_on_hover(motion.position)
 	elif button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
 			_marquee.begin(button.position)
-		elif _marquee.active():
-			ExplorationUi.select_boxed(self, _marquee.end())
+		elif _box_picked:
+			_box_picked = false
 		else:
 			_on_click(button.position, button.double_click)
 

@@ -17,6 +17,8 @@ static func load_market(db: RulesDb, data: Dictionary, errors: Array[String]) ->
 
 
 static func save_market(market: Market) -> void:
+	if SaveStore.disabled:
+		return
 	DirAccess.make_dir_recursive_absolute(PATH.get_base_dir())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(market.to_dict(), "  ", true))

@@ -45,3 +45,16 @@ func test_hud_guard_covers_the_party_bar() -> void:
 	assert_true(ExplorationUi.over_hud(x, at), "клик по портрету не должен попадать в мир")
 	assert_false(ExplorationUi.over_hud(x, Vector2(400, 300)), "середина карты — мир, не интерфейс")
 	x.queue_free()
+
+
+func test_selection_keeps_the_same_cards_alive() -> void:
+	var x := await _scene()
+	var ids: Array[String] = x._group.ids
+	var before: Control = x._party_bar.get_child(0)
+	x._select(ids[1])
+	await get_tree().process_frame
+	var after: Control = x._party_bar.get_child(0)
+	assert_same(
+		after, before, "выбор не пересоздаёт карточки (ADR-0059): отпускание остаётся у карточки"
+	)
+	x.queue_free()

@@ -12,6 +12,7 @@ var _save := Button.new()
 var _load := Button.new()
 var _log := CheckButton.new()
 var _grid := CheckButton.new()
+var _fs := CheckButton.new()
 
 
 func _init() -> void:
@@ -62,6 +63,13 @@ func setup() -> void:
 			_changed()
 	)
 	box.add_child(_grid)
+	_fs.text = tr("UI_OPTION_FULLSCREEN")
+	_fs.toggled.connect(
+		func(on: bool) -> void:
+			GameSettings.set_fullscreen(on)
+			_changed()
+	)
+	box.add_child(_fs)
 	box.add_child(HSeparator.new())
 	box.add_child(_button("UI_GAME_MENU_QUIT", func() -> void: _then(quit_pressed)))
 	for child in box.get_children():
@@ -76,6 +84,7 @@ func open(can_save: bool, can_load: bool) -> void:
 	_load.disabled = not can_load
 	_log.set_pressed_no_signal(GameSettings.show_combat_log)
 	_grid.set_pressed_no_signal(GameSettings.show_grid)
+	_fs.set_pressed_no_signal(GameSettings.fullscreen)
 	visible = true
 
 

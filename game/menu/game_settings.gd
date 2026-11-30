@@ -11,6 +11,8 @@ const SECTION := "interface"
 static var show_combat_log := false
 ## Сетка на карте вне боя.
 static var show_grid := false
+## Полный экран (по умолчанию да, ADR-0056).
+static var fullscreen := true
 
 static var _loaded := false
 
@@ -20,10 +22,18 @@ static func ensure_loaded() -> void:
 		return
 	_loaded = true
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) != OK:
-		return
-	show_combat_log = _bool(cfg, "combat_log", show_combat_log)
-	show_grid = _bool(cfg, "grid", show_grid)
+	if cfg.load(PATH) == OK:
+		show_combat_log = _bool(cfg, "combat_log", show_combat_log)
+		show_grid = _bool(cfg, "grid", show_grid)
+		fullscreen = _bool(cfg, "fullscreen", fullscreen)
+	set_fullscreen(fullscreen)
+
+
+## Полный экран применяется сразу и сохраняется; запуск тоже отсюда.
+static func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED
+	DisplayServer.window_set_mode(mode)
 
 
 static func save() -> void:
@@ -32,6 +42,7 @@ static func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value(SECTION, "combat_log", show_combat_log)
 	cfg.set_value(SECTION, "grid", show_grid)
+	cfg.set_value(SECTION, "fullscreen", fullscreen)
 	cfg.save(PATH)
 
 

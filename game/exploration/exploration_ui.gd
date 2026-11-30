@@ -170,6 +170,32 @@ static func cell_under(x: Exploration, screen_pos: Vector2) -> Vector2i:
 	return x._cell_of(origin + dir * (-origin.y / dir.y))
 
 
+## Клик над интерфейсом не должен попадать в мир (ADR-0059): проверка по рамкам
+## видимых контролов слоя интерфейса; IGNORE — прозрачен для кликов.
+static func over_hud(x: Exploration, pos: Vector2) -> bool:
+	if x._hud == null:
+		return false
+	for child in x._hud.get_children():
+		if _over_control(child, pos):
+			return true
+	return false
+
+
+static func _over_control(node: Node, pos: Vector2) -> bool:
+	var control := node as Control
+	if control == null or not control.visible:
+		return false
+	if (
+		control.mouse_filter != Control.MOUSE_FILTER_IGNORE
+		and control.get_global_rect().has_point(pos)
+	):
+		return true
+	for child in control.get_children():
+		if _over_control(child, pos):
+			return true
+	return false
+
+
 ## Рамка выбора (ADR-0058): герои внутри прямоугольника — marching group,
 ## ведёт первый по списку (PartyGroup.set_group).
 static func select_boxed(x: Exploration, box: Rect2) -> void:
@@ -211,6 +237,7 @@ static func set_combat_ui(x: Exploration, on: bool) -> void:
 
 static func setup(x: Exploration) -> void:
 	var layer := CanvasLayer.new()
+	x._hud = layer
 	x.add_child(layer)
 	# Слева сверху — название области и подсказка, под ними — колонка кнопок окон.
 	var column := VBoxContainer.new()

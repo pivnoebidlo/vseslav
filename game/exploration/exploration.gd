@@ -72,6 +72,8 @@ var _marquee := Marquee.new()
 var _ability_bar := AbilityBar.new()
 ## Отпускание после рамки: оно уже выбрало группу — не считать его кликом «идти».
 var _box_picked := false
+## Слой интерфейса: клики над ним не должны попадать в мир (ADR-0059).
+var _hud: CanvasLayer = null
 var _events := EventPlayer.new()
 var _runner: DialogRunner = null
 var _dice := DiceRoll.new()
@@ -243,6 +245,8 @@ func _on_hover(screen_pos: Vector2) -> void:
 
 
 func _on_click(screen_pos: Vector2, twice := false) -> void:
+	if ExplorationUi.over_hud(self, screen_pos):
+		return
 	var id := ExplorationUi.unit_under(self, screen_pos)
 	_going_to = ""
 	if _heroes.has(id):

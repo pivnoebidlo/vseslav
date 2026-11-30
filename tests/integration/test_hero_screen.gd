@@ -39,10 +39,13 @@ func test_in_combat_the_sheet_reads_the_live_fighter() -> void:
 	assert_not_same(screen._hero_of("ratnik"), screen._party.build_hero(db, "ratnik"))
 
 
-func test_portraits_without_files_keep_the_letter_fallback() -> void:
+func test_portraits_load_from_module_files() -> void:
 	var content := ModuleLoader.load_all(["res://modules"])
 	var portraits := PortraitCatalog.from_content(content)
-	assert_null(portraits.portrait("ratnik"), "no portrait data yet — the letter stays")
+	var face := portraits.portrait("ratnik")
+	assert_not_null(face, "a placeholder portrait ships with the module")
+	if face != null:
+		assert_eq(face.get_width(), 512)
 	var screen := HeroScreen.new()
 	add_child_autofree(screen)
 	screen.open(content.rules, Party.from_db(content.rules), ["ratnik"], "", null, portraits)

@@ -19,6 +19,11 @@
           "name_key": {
             "$ref": "common.schema.json#/$defs/locale_key"
           },
+          "portrait": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+(/[a-z0-9_]+)*\\.png$",
+            "description": "Портрет для листа героя (ADR-0055): PNG внутри модуля, путь от корня модуля."
+          },
           "bio_key": {
             "$ref": "common.schema.json#/$defs/locale_key",
             "description": "Биография для окна «Герой» (ADR-0053); без поля — блок биографии не показывается."

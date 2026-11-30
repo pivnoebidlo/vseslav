@@ -11,6 +11,8 @@ var failed: Array[String] = []
 var errors: Array[String] = []
 
 var rules := RulesDb.new()
+## Папка модуля, откуда пришёл персонаж (ADR-0055): для портрета.
+var character_dirs: Dictionary[String, String] = {}
 ## Области для исследования и диалоги по id (имя файла без .json).
 var areas: Dictionary[String, Dictionary] = {}
 var dialogs: Dictionary[String, Dictionary] = {}

@@ -31,6 +31,7 @@ static func check(content: ModuleContent, errors: Array[String]) -> void:
 		_check_dialog(content, content.dialogs[id], "dialogs/%s.json" % id, errors)
 	_check_start(content, errors)
 	_check_world(content, errors)
+	_check_portraits(content, errors)
 	_check_name_keys(content, errors)
 
 
@@ -310,6 +311,23 @@ static func _check_start(content: ModuleContent, errors: Array[String]) -> void:
 		for who in JsonRead.get_str_array(m.start, "party"):
 			if content.rules != null and not content.rules.characters.has(who):
 				errors.append("module.json: $.start.party: unknown character '%s'" % who)
+
+
+## Портреты персонажей (ADR-0055): файл есть в папке модуля персонажа.
+static func _check_portraits(content: ModuleContent, errors: Array[String]) -> void:
+	var ids: Array[String] = []
+	ids.assign(content.rules.characters.keys())
+	ids.sort()
+	for id in ids:
+		var portrait := JsonRead.get_str(content.rules.characters[id], "portrait")
+		if portrait == "":
+			continue
+		var where := "rules/characters.json: '%s'" % id
+		if not content.character_dirs.has(id):
+			errors.append("%s: no module dir recorded for the character" % where)
+			continue
+		if not FileAccess.file_exists(content.character_dirs[id].path_join(portrait)):
+			errors.append("%s: portrait file not found: %s" % [where, portrait])
 
 
 ## Глобальная карта (ADR-0051): граф из world.json и существующие области и точки

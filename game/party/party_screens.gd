@@ -17,6 +17,8 @@ signal travel_chosen(city_id: String)
 
 var party: Party
 var market: Market
+## Портреты персонажей (ADR-0055); null — каталога нет (тесты).
+var portraits: PortraitCatalog = null
 ## Не сохранять на диск (дымовые прогоны ИИ).
 var dry_run := false
 
@@ -30,7 +32,8 @@ var _world: WorldMapScreen
 
 
 ## [param merchants] — купцы из модулей (ModuleContent.merchants_data).
-func setup(db: RulesDb, merchants: Dictionary) -> void:
+func setup(db: RulesDb, merchants: Dictionary, p_portraits: PortraitCatalog = null) -> void:
+	portraits = p_portraits
 	_db = db
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -96,7 +99,7 @@ func _on_travel_chosen(city_id: String) -> void:
 
 func open_hero_for(heroes: Array[String], current: String = "", live: CombatState = null) -> void:
 	_hide_all()
-	_hero.open(_db, party, heroes, current, live)
+	_hero.open(_db, party, heroes, current, live, portraits)
 
 
 func _hide_all() -> void:

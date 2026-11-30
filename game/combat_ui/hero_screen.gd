@@ -17,6 +17,8 @@ var _heroes: Array[String] = []
 var _current := ""
 ## Идёт бой — лист показывает живых бойцов из [member _live], не заготовку партии.
 var _live: CombatState = null
+## Портреты персонажей (ADR-0055); null — буква-заглушка.
+var _portraits: PortraitCatalog = null
 var _changed := false
 ## Идёт выбор для следующего уровня (вместо листа — панель выбора).
 var _choosing := false
@@ -55,11 +57,17 @@ func _init() -> void:
 ## [param live] — идущий бой: лист строится из живых бойцов (ADR-0054), уровень
 ## между боями не повышается.
 func open(
-	db: RulesDb, party: Party, heroes: Array[String], current: String = "", live: CombatState = null
+	db: RulesDb,
+	party: Party,
+	heroes: Array[String],
+	current: String = "",
+	live: CombatState = null,
+	portraits: PortraitCatalog = null
 ) -> void:
 	_db = db
 	_party = party
 	_live = live
+	_portraits = portraits
 	_heroes = heroes
 	if current != "" and _heroes.has(current):
 		_current = current
@@ -294,14 +302,23 @@ func _portrait_frame(hero: Combatant) -> PanelContainer:
 		"panel", UiStyle.box(Color(0.13, 0.11, 0.09), UiStyle.CHRON_GOLD.darkened(0.45), 1, 0)
 	)
 	frame.add_child(inner)
-	var letter := Label.new()
-	letter.text = TranslationServer.translate(hero.name_key).left(1)
-	letter.add_theme_font_size_override("font_size", 72)
-	letter.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
-	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	letter.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inner.add_child(letter)
+	var face := _portraits.portrait(hero.template) if _portraits != null else null
+	if face != null:
+		var picture := TextureRect.new()
+		picture.texture = face
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		inner.add_child(picture)
+	else:
+		var letter := Label.new()
+		letter.text = TranslationServer.translate(hero.name_key).left(1)
+		letter.add_theme_font_size_override("font_size", 72)
+		letter.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		letter.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		inner.add_child(letter)
 	return frame
 
 

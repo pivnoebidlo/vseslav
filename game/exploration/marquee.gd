@@ -44,6 +44,10 @@ func end() -> Rect2:
 	return box
 
 
+func holding() -> bool:
+	return _held
+
+
 func active() -> bool:
 	return _active
 

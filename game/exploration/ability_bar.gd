@@ -80,7 +80,12 @@ func refresh(id: String) -> void:
 			"%s\n%s" % [TranslationServer.translate(action.name_key), tr("UI_ABILITY_LATER")]
 		)
 		_slots.add_child(slot)
+	# Бар строится по содержимому: размер — по минимальному, якорь — низ по центру.
 	visible = not actions.is_empty()
+	reset_size()
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	offset_top -= 14
+	offset_bottom -= 14
 
 
 func _outside_actions(id: String) -> Array[ActionDef]:

@@ -280,9 +280,6 @@ static func setup(x: Exploration) -> void:
 	x._screens.trade_closed.connect(func() -> void: on_trade_closed(x))
 	x._events.setup()
 	layer.add_child(x._marquee)
-	x._ability_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	x._ability_bar.offset_top -= 14
-	x._ability_bar.offset_bottom -= 14
 	x._ability_bar.setup(x._content.rules, x._screens.party, x._screens.portraits)
 	layer.add_child(x._ability_bar)
 	layer.add_child(x._events)

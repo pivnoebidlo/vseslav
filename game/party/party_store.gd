@@ -21,6 +21,8 @@ static func load_party(db: RulesDb) -> Party:
 
 
 static func save_party(party: Party) -> void:
+	if SaveStore.disabled:
+		return
 	DirAccess.make_dir_recursive_absolute(PATH.get_base_dir())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(party.to_dict(), "  ", true))

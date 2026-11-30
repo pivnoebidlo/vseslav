@@ -624,3 +624,5 @@ UI_TYPE_SHIELD,щиты,shields
 UI_TYPE_GEAR,снаряжение,gear
 UI_TYPE_CONSUMABLE,расходники,consumables
 UI_TYPE_TREASURE,ценности,treasure
+UI_HERO_XP_CAPTION,Опыт,Experience
+UI_HERO_BIO,Биография,Biography

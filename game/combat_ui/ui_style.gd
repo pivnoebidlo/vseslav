@@ -22,6 +22,44 @@ const HP_GOOD := Color(0.4, 0.85, 0.4)
 const HP_HURT := Color(0.95, 0.8, 0.25)
 const HP_LOW := Color(0.95, 0.35, 0.3)
 
+## Летописная палитра (ADR-0053, ориентир — старые Baldur's Gate): тёмный камень,
+## бронзовая рамка, золото заголовков, пергаментный текст. Окно «Герой» уже на ней;
+## прочие экраны переходят по мере доработки.
+const CHRON_STONE := Color(0.11, 0.09, 0.07)
+const CHRON_INSET := Color(0.145, 0.12, 0.095)
+const CHRON_FRAME := Color(0.42, 0.34, 0.21)
+const CHRON_GOLD := Color(0.8, 0.66, 0.38)
+const CHRON_PARCHMENT := Color(0.86, 0.8, 0.65)
+const CHRON_DIM := Color(0.62, 0.56, 0.44)
+
+
+## Каменная секция с бронзовой каймой и щедрыми полями (летописные окна).
+static func chron_box(bg: Color, border: Color) -> StyleBoxFlat:
+	var s := box(bg, border, 1, 2)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	return s
+
+
+## Кнопка в летописном стиле: камень, бронзовая кайма, золотая надпись.
+static func style_chron_button(button: Button, selected: bool = false) -> void:
+	var normal := chron_box(Color(0.13, 0.11, 0.085), CHRON_FRAME)
+	var hover := chron_box(Color(0.17, 0.14, 0.105), CHRON_GOLD.darkened(0.15))
+	var pressed := chron_box(Color(0.2, 0.16, 0.12), CHRON_GOLD)
+	var disabled := chron_box(Color(0.1, 0.1, 0.11, 0.8), Color(0.25, 0.23, 0.2))
+	button.add_theme_stylebox_override("normal", pressed if selected else normal)
+	button.add_theme_stylebox_override("hover", pressed if selected else hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover_pressed", pressed)
+	button.add_theme_stylebox_override("disabled", disabled)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.add_theme_color_override("font_color", CHRON_GOLD)
+	button.add_theme_color_override("font_hover_color", CHRON_GOLD.lightened(0.15))
+	button.add_theme_color_override("font_pressed_color", Color(0.95, 0.85, 0.6))
+	button.add_theme_color_override("font_disabled_color", Color(0.45, 0.42, 0.36))
+
 
 static func team_color(team: String) -> Color:
 	return TEAM_COLORS.get(team, Color.GRAY)

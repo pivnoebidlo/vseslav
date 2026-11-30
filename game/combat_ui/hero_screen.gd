@@ -1,15 +1,15 @@
 class_name HeroScreen
 extends PanelContainer
-## Окно «Герой» (ADR-0043, макет — ADR-0035): вкладки героев; сверху — портрет, класс,
-## путь, уровень, опыт и кнопка «Повысить уровень» с тем, что он даст; ниже —
-## характеристики, спасброски, боевые числа и умения. Числа считает сборщик бойца,
-## опыт и уровень — Party.
+## Лист героя (ADR-0043, вид — ADR-0053): летописный стиль в духе старых Baldur's
+## Gate — тёмный камень, бронзовые рамки, золотые заголовки, пергаментный текст.
+## Вверху имя и кто такой, ниже опыт; слева портрет и биография, справа характеристики,
+## боевые числа, спасброски и умения; внизу повышение уровня. Числа считает сборщик
+## бойца, опыт и уровень — Party. Макет — docs/mockups/hero_sheet.html.
 
 signal closed(changed: bool)
 
-const CARD_BG := Color(0.16, 0.15, 0.13)
-const CARD_BORDER := Color(0.36, 0.33, 0.27)
-const DIM := Color(1, 1, 1, 0.55)
+const DIM := UiStyle.CHRON_DIM
+const PORTRAIT := Vector2(240, 190)
 
 var _db: RulesDb
 var _party: Party
@@ -25,7 +25,7 @@ var _body := VBoxContainer.new()
 
 func _init() -> void:
 	add_theme_stylebox_override(
-		"panel", UiStyle.box(Color(0.12, 0.12, 0.13), Color(0.45, 0.42, 0.35), 1, 8)
+		"panel", UiStyle.chron_box(UiStyle.CHRON_STONE, UiStyle.CHRON_FRAME)
 	)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var box := VBoxContainer.new()
@@ -34,10 +34,6 @@ func _init() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	box.add_child(header)
-	var title := Label.new()
-	title.text = TranslationServer.translate("UI_SIDE_HERO")
-	title.add_theme_font_size_override("font_size", 18)
-	header.add_child(title)
 	header.add_child(_tabs)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -45,10 +41,10 @@ func _init() -> void:
 	var close := Button.new()
 	close.text = TranslationServer.translate("UI_EQ_CLOSE")
 	close.focus_mode = Control.FOCUS_NONE
-	UiStyle.style_cost_button(close, ActionDef.COST_REACTION, false)
+	UiStyle.style_chron_button(close)
 	close.pressed.connect(_on_close)
 	header.add_child(close)
-	_body.add_theme_constant_override("separation", 12)
+	_body.add_theme_constant_override("separation", 10)
 	box.add_child(_body)
 	visible = false
 
@@ -89,7 +85,7 @@ func _rebuild() -> void:
 		tab.focus_mode = Control.FOCUS_NONE
 		if _party.can_level_up(_db, id):
 			tab.text += " ▲"
-		UiStyle.style_cost_button(tab, ActionDef.COST_REACTION, id == _current)
+		UiStyle.style_chron_button(tab, id == _current)
 		tab.pressed.connect(_on_tab.bind(id))
 		_tabs.add_child(tab)
 	for child in _body.get_children():
@@ -100,7 +96,8 @@ func _rebuild() -> void:
 	var hero := _party.build_hero(_db, _current)
 	if hero == null:
 		return
-	_body.add_child(_card(hero))
+	_body.add_child(_head(hero))
+	_body.add_child(_xp_row(hero))
 	if _choosing:
 		var panel := LevelChoicePanel.new()
 		panel.setup(_db, _party.character_data(_db, _current), hero.abilities, hero.level + 1)
@@ -113,16 +110,28 @@ func _rebuild() -> void:
 		_body.add_child(panel)
 		_recenter.call_deferred()
 		return
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 14)
+	var grid := HBoxContainer.new()
+	grid.add_theme_constant_override("separation", 16)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 12)
-	left.add_child(_abilities(hero))
-	left.add_child(_saves(hero))
-	left.add_child(_combat(hero))
-	columns.add_child(left)
-	columns.add_child(_features(hero))
-	_body.add_child(columns)
+	left.custom_minimum_size = Vector2(PORTRAIT.x, 0)
+	left.add_child(_portrait_frame(hero))
+	var bio := _bio_box()
+	if bio != null:
+		left.add_child(bio)
+	grid.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 12)
+	right.add_child(_abilities(hero))
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 12)
+	pair.add_child(_combat(hero))
+	pair.add_child(_saves(hero))
+	right.add_child(pair)
+	right.add_child(_features(hero))
+	grid.add_child(right)
+	_body.add_child(grid)
+	_body.add_child(_footer(hero))
 	_recenter.call_deferred()
 
 
@@ -131,75 +140,70 @@ func _recenter() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 
 
-# --- Карточка: кто это, опыт, повышение уровня -----------------------------------
+# --- Голова листа: имя, кто такой, опыт --------------------------------------------
 
 
-func _card(hero: Combatant) -> PanelContainer:
-	var card := _framed()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	card.add_child(row)
-	var portrait := PanelContainer.new()
-	portrait.custom_minimum_size = Vector2(84, 96)
-	portrait.add_theme_stylebox_override(
-		"panel", UiStyle.box(Color(0.22, 0.2, 0.17), UiStyle.ACTIVE.darkened(0.35), 1, 6)
-	)
-	var letter := Label.new()
-	letter.text = TranslationServer.translate(hero.name_key).left(1)
-	letter.add_theme_font_size_override("font_size", 40)
-	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	portrait.add_child(letter)
-	row.add_child(portrait)
-	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", 6)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
+func _head(hero: Combatant) -> Control:
 	var name_label := Label.new()
 	name_label.text = TranslationServer.translate(hero.name_key)
-	name_label.add_theme_font_size_override("font_size", 24)
-	info.add_child(name_label)
-	info.add_child(_dim(_identity_line(hero), 14))
+	name_label.add_theme_font_size_override("font_size", 26)
+	name_label.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
+	var line := _dim(_identity_line(hero), 14)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.add_child(name_label)
+	box.add_child(line)
+	return box
+
+
+func _xp_row(hero: Combatant) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var caption := _gold_dim(TranslationServer.translate("UI_HERO_XP_CAPTION"), 12)
+	row.add_child(caption)
 	var xp := _party.state_of(_current).xp
 	var next_xp := Progression.xp_for(_db, hero.level + 1)
 	var at_cap := hero.level >= Progression.max_level(_db)
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(420, 8)
+	bar.custom_minimum_size = Vector2(360, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var from_xp := Progression.xp_for(_db, hero.level)
 	bar.max_value = maxi(next_xp - from_xp, 1)
 	bar.value = bar.max_value if at_cap else clampi(xp - from_xp, 0, next_xp - from_xp)
 	bar.add_theme_stylebox_override(
-		"background", UiStyle.box(Color(0, 0, 0, 0.5), Color.TRANSPARENT, 0, 3)
+		"background", UiStyle.box(Color(0.05, 0.04, 0.03), UiStyle.CHRON_FRAME.darkened(0.4), 1, 0)
 	)
 	bar.add_theme_stylebox_override(
-		"fill", UiStyle.box(UiStyle.ACTIVE.darkened(0.15), Color.TRANSPARENT, 0, 3)
+		"fill", UiStyle.box(UiStyle.CHRON_GOLD.darkened(0.2), Color.TRANSPARENT, 0, 0)
 	)
-	info.add_child(bar)
+	row.add_child(bar)
 	var xp_text := (
 		_fmt("UI_HERO_XP_MAX", {"xp": xp})
 		if at_cap
 		else _fmt("UI_HERO_XP", {"xp": xp, "next": next_xp, "level": hero.level + 1})
 	)
-	info.add_child(_dim(xp_text, 13))
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 6)
-	side.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(side)
+	row.add_child(_dim(xp_text, 12))
+	return row
+
+
+func _footer(hero: Combatant) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
 	var up := Button.new()
 	up.text = TranslationServer.translate("UI_HERO_LEVEL_UP")
 	up.focus_mode = Control.FOCUS_NONE
-	up.custom_minimum_size = Vector2(220, 40)
+	up.custom_minimum_size = Vector2(200, 0)
 	up.disabled = not _party.can_level_up(_db, _current)
-	UiStyle.style_cost_button(up, ActionDef.COST_ACTION, false)
+	UiStyle.style_chron_button(up)
 	up.pressed.connect(_on_level_up)
-	side.add_child(up)
-	if not at_cap:
+	row.add_child(up)
+	if hero.level < Progression.max_level(_db):
 		var gain := _dim(_gain_text(hero), 12)
 		gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		gain.custom_minimum_size = Vector2(220, 0)
-		side.add_child(gain)
-	return card
+		gain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(gain)
+	return row
 
 
 ## «Ратник · путь Дружинника · 3 уровень · варяг».
@@ -257,7 +261,48 @@ func _feature_names(source: Dictionary, into: Array[String]) -> void:
 				into.append(TranslationServer.translate(JsonRead.get_str(t, "name_key")))
 
 
-# --- Колонка слева: характеристики, спасброски, бой ------------------------------
+# --- Левая колонка: портрет и биография --------------------------------------------
+
+
+func _portrait_frame(hero: Combatant) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = PORTRAIT
+	var style := UiStyle.box(Color(0.09, 0.075, 0.06), UiStyle.CHRON_FRAME, 2, 2)
+	frame.add_theme_stylebox_override("panel", style)
+	var inner := PanelContainer.new()
+	inner.add_theme_stylebox_override(
+		"panel", UiStyle.box(Color(0.13, 0.11, 0.09), UiStyle.CHRON_GOLD.darkened(0.45), 1, 0)
+	)
+	frame.add_child(inner)
+	var letter := Label.new()
+	letter.text = TranslationServer.translate(hero.name_key).left(1)
+	letter.add_theme_font_size_override("font_size", 72)
+	letter.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
+	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	letter.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inner.add_child(letter)
+	return frame
+
+
+## Биография из rules/characters.json (ADR-0053); null — у героя нет поля bio_key.
+func _bio_box() -> PanelContainer:
+	var data: Dictionary = _db.characters.get(_current, {})
+	var key := JsonRead.get_str(data, "bio_key")
+	if key == "":
+		return null
+	var card := _framed()
+	var box := _section(card, "UI_HERO_BIO")
+	var text := Label.new()
+	text.text = TranslationServer.translate(key)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_font_size_override("font_size", 13)
+	text.add_theme_color_override("font_color", UiStyle.CHRON_PARCHMENT)
+	box.add_child(text)
+	return card
+
+
+# --- Правая колонка: числа героя ---------------------------------------------------
 
 
 func _abilities(hero: Combatant) -> PanelContainer:
@@ -273,8 +318,12 @@ func _abilities(hero: Combatant) -> PanelContainer:
 	for id in Abilities.ALL:
 		var cell := PanelContainer.new()
 		cell.custom_minimum_size = Vector2(86, 0)
-		var border := UiStyle.ACTIVE.darkened(0.2) if id == main else CARD_BORDER
-		cell.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.1), border, 1, 5))
+		var border := (
+			UiStyle.CHRON_GOLD.darkened(0.35) if id == main else UiStyle.CHRON_FRAME.darkened(0.25)
+		)
+		cell.add_theme_stylebox_override(
+			"panel", UiStyle.box(Color(0.09, 0.075, 0.06), border, 1, 2)
+		)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)
 		cell.add_child(col)
@@ -284,6 +333,7 @@ func _abilities(hero: Combatant) -> PanelContainer:
 		var mod := Label.new()
 		mod.text = _signed(hero.ability_mod(id))
 		mod.add_theme_font_size_override("font_size", 22)
+		mod.add_theme_color_override("font_color", UiStyle.CHRON_PARCHMENT)
 		mod.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(mod)
 		var score := _dim(str(hero.abilities.score(id)), 12)
@@ -295,15 +345,16 @@ func _abilities(hero: Combatant) -> PanelContainer:
 
 func _saves(hero: Combatant) -> PanelContainer:
 	var card := _framed()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := _section(card, "UI_HERO_SAVES")
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("h_separation", 14)
 	box.add_child(grid)
 	for id in Abilities.ALL:
 		var mark := "●" if hero.save_proficiencies.has(id) else "○"
 		var name_text := TranslationServer.translate("UI_ABN_" + id.to_upper())
-		var line := _row("%s %s" % [mark, name_text], _signed(hero.save_modifier(id)), 160)
+		var line := _row("%s %s" % [mark, name_text], _signed(hero.save_modifier(id)), 150)
 		if not hero.save_proficiencies.has(id):
 			line.modulate = Color(1, 1, 1, 0.65)
 		grid.add_child(line)
@@ -312,10 +363,11 @@ func _saves(hero: Combatant) -> PanelContainer:
 
 func _combat(hero: Combatant) -> PanelContainer:
 	var card := _framed()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := _section(card, "UI_HERO_COMBAT")
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("h_separation", 14)
 	box.add_child(grid)
 	var dice := Rest.hit_dice_left(_db, _party, _current)
 	var die := Rest.hit_die_size(_db, _current)
@@ -331,7 +383,7 @@ func _combat(hero: Combatant) -> PanelContainer:
 		],
 	]
 	for pair in pairs:
-		grid.add_child(_row(TranslationServer.translate(str(pair[0])), str(pair[1]), 160))
+		grid.add_child(_row(TranslationServer.translate(str(pair[0])), str(pair[1]), 150))
 	return card
 
 
@@ -343,7 +395,6 @@ func _features(hero: Combatant) -> PanelContainer:
 	var card := _framed()
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var box := _section(card, "UI_HERO_FEATURES")
-	box.custom_minimum_size = Vector2(330, 0)
 	var data := _party.character_data(_db, _current)
 	var cls: Dictionary = _db.classes.get(JsonRead.get_str(data, "class"), {})
 	var sources: Array[Dictionary] = []
@@ -370,7 +421,7 @@ func _features(hero: Combatant) -> PanelContainer:
 				box.add_child(_feature(key, ""))
 	var spells := JsonRead.get_str_array(data, "spells")
 	if not spells.is_empty():
-		box.add_child(_dim(TranslationServer.translate("UI_HERO_SPELLS"), 12))
+		box.add_child(_gold_dim(TranslationServer.translate("UI_HERO_SPELLS"), 12))
 		for id in spells:
 			var action := hero.get_action(id)
 			if action != null:
@@ -386,11 +437,12 @@ func _feature(name_key: String, cost: String) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 8)
 	var strip := ColorRect.new()
 	strip.custom_minimum_size = Vector2(4, 22)
-	strip.color = UiStyle.cost_color(cost) if cost != "" else CARD_BORDER
+	strip.color = UiStyle.cost_color(cost) if cost != "" else UiStyle.CHRON_FRAME
 	row.add_child(strip)
 	var label := Label.new()
 	label.text = TranslationServer.translate(name_key)
 	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", UiStyle.CHRON_PARCHMENT)
 	row.add_child(label)
 	return row
 
@@ -400,23 +452,22 @@ func _feature(name_key: String, cost: String) -> HBoxContainer:
 
 func _framed() -> PanelContainer:
 	var p := PanelContainer.new()
-	var style := UiStyle.box(CARD_BG, CARD_BORDER, 1, 6)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	p.add_theme_stylebox_override("panel", style)
+	p.add_theme_stylebox_override(
+		"panel", UiStyle.chron_box(Color(0.13, 0.11, 0.09), UiStyle.CHRON_FRAME)
+	)
 	return p
 
 
+## Заголовок секции: золотая строка с тире по бокам, по центру.
 func _section(card: PanelContainer, title_key: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	card.add_child(box)
 	var title := Label.new()
-	title.text = TranslationServer.translate(title_key)
-	title.add_theme_font_size_override("font_size", 13)
-	title.add_theme_color_override("font_color", UiStyle.ACTIVE.darkened(0.1))
+	title.text = "— %s —" % TranslationServer.translate(title_key)
+	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_color_override("font_color", UiStyle.CHRON_GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	return box
 
@@ -426,12 +477,14 @@ func _row(left: String, right: String, width: int) -> HBoxContainer:
 	row.custom_minimum_size = Vector2(width, 0)
 	var a := Label.new()
 	a.text = left
-	a.add_theme_font_size_override("font_size", 13)
+	a.add_theme_font_size_override("font_size", 12)
+	a.add_theme_color_override("font_color", DIM)
 	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(a)
 	var b := Label.new()
 	b.text = right
 	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_color_override("font_color", UiStyle.CHRON_PARCHMENT)
 	row.add_child(b)
 	return row
 
@@ -441,6 +494,12 @@ func _dim(text: String, size: int) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", DIM)
+	return l
+
+
+func _gold_dim(text: String, size: int) -> Label:
+	var l := _dim(text, size)
+	l.add_theme_color_override("font_color", UiStyle.CHRON_GOLD.darkened(0.25))
 	return l
 
 

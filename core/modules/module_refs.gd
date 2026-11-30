@@ -4,7 +4,7 @@ extends RefCounted
 ## облик, области и диалоги, торговцы у жителей (ADR-0050), начало игры, ключи строк.
 ## Ссылки внутри правил проверяет RulesDb.validate.
 
-const NAME_KEYS: Array[String] = ["name_key", "title_key"]
+const NAME_KEYS: Array[String] = ["name_key", "title_key", "bio_key"]
 
 
 static func check(content: ModuleContent, errors: Array[String]) -> void:

@@ -20,6 +20,18 @@ func test_all_builtin_modules_load_cleanly() -> void:
 		ids.append(m.id)
 	assert_eq(ids, ["vseslav.base", "vseslav.spike"] as Array[String])
 	assert_eq(_content.rules.errors, [] as Array[String])
+	# Биографии (ADR-0053): у каждого героя встроенных модулей есть bio_key и перевод.
+	var character_ids: Array[String] = []
+	character_ids.assign(_content.rules.characters.keys())
+	character_ids.sort()
+	for id in character_ids:
+		var bio_key := JsonRead.get_str(_content.rules.characters[id], "bio_key")
+		assert_ne(bio_key, "", "character '%s' has a bio_key" % id)
+		for lang: String in ["ru", "en"]:
+			assert_true(
+				JsonRead.get_dict(_content.locales, lang).has(bio_key),
+				"bio of '%s' is translated in %s" % [id, lang]
+			)
 	var start := _content.start()
 	assert_eq(JsonRead.get_str(start, "area"), "derevnya")
 	assert_eq(

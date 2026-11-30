@@ -19,6 +19,10 @@
           "name_key": {
             "$ref": "common.schema.json#/$defs/locale_key"
           },
+          "bio_key": {
+            "$ref": "common.schema.json#/$defs/locale_key",
+            "description": "Биография для окна «Герой» (ADR-0053); без поля — блок биографии не показывается."
+          },
           "class": {
             "$ref": "common.schema.json#/$defs/id"
           },

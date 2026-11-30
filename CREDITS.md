@@ -29,3 +29,11 @@ This work includes material from the System Reference Document 5.2 ("SRD 5.2") b
 ## Инструменты
 
 - [GUT](https://github.com/bitwes/Gut) — тесты, MIT (`addons/gut`, только для разработки, в сборку не входит).
+
+## Портреты персонажей
+
+| Файлы | Автор | Источник | Лицензия | Проверено |
+|---|---|---|---|---|
+| `modules/base/assets/portraits/*.png` | Команда Vseslav | Заглушки, сгенерированы скриптом `tools/make_placeholder_portraits.py` | Наш контент, CC BY-SA 4.0 ([ADR-0016](docs/adr/0016-licensing.md)) | 2026-11-30 |
+
+Настоящие портреты по промптам `docs/mockups/portrait_prompts.md` заменят их без правок кода: поле `portrait` персонажа ([ADR-0055](docs/adr/0055-character-portraits.md)).

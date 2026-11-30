@@ -178,7 +178,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		if _marquee.dragging():
+		if _marquee.holding():
 			_marquee.drag(motion.position)
 		else:
 			_on_hover(motion.position)

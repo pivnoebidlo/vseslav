@@ -66,11 +66,16 @@ func _init() -> void:
 	visible = false
 
 
-## Открывает экран. [param note] — предупреждение (например, что бой начнётся заново).
-func open(db: RulesDb, party: Party, heroes: Array[String], note: String) -> void:
+## Открывает экран. [param note] — предупреждение; [param current] — герой, у
+## которого открыть (двойной клик по портрету, ADR-0057); пусто — прежний выбор.
+func open(
+	db: RulesDb, party: Party, heroes: Array[String], note: String, current: String = ""
+) -> void:
 	_db = db
 	_party = party
 	_heroes = heroes
+	if current != "" and _heroes.has(current):
+		_current = current
 	if not _heroes.has(_current):
 		_current = _heroes[0] if not _heroes.is_empty() else ""
 	_changed = false

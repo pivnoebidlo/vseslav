@@ -71,10 +71,10 @@ static func heroes_of(state: CombatState, p: Party) -> Array[String]:
 	return heroes
 
 
-func open_equipment_for(heroes: Array[String], note: String = "") -> void:
+func open_equipment_for(heroes: Array[String], note: String = "", current: String = "") -> void:
 	_trade.visible = false
 	_rest.visible = false
-	_equipment.open(_db, party, heroes, note)
+	_equipment.open(_db, party, heroes, note, current)
 
 
 ## Вне боя (на карте): героев называет сцена. [param merchant_id] — купец, к

@@ -50,3 +50,14 @@ func test_portraits_load_from_module_files() -> void:
 	add_child_autofree(screen)
 	screen.open(content.rules, Party.from_db(content.rules), ["ratnik"], "", null, portraits)
 	assert_true(screen.visible)
+
+
+func test_double_click_opens_the_bag_at_the_chosen_hero() -> void:
+	var content := ModuleLoader.load_all(["res://modules"])
+	var party := Party.from_db(content.rules)
+	party.set_members(["ratnik", "lovchiy", "volkhv"])
+	var bag := EquipmentScreen.new()
+	add_child_autofree(bag)
+	bag.open(content.rules, party, ["ratnik", "lovchiy", "volkhv"], "", "lovchiy")
+	assert_true(bag.visible)
+	assert_eq(bag._current, "lovchiy", "the bag opens at the chosen hero (ADR-0057)")

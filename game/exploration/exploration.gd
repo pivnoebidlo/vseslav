@@ -218,7 +218,7 @@ func _on_click(screen_pos: Vector2, twice := false) -> void:
 	if _heroes.has(id):
 		_select(id)
 		if twice:
-			ExplorationUi.open_hero(self, id)
+			ExplorationUi.open_inventory(self, id)
 	elif id.begins_with("@"):
 		_go_point(id.trim_prefix("@"))
 	elif _npcs.has(id):
